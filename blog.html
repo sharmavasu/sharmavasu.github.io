@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Notes by Vasu Sharma on industrial AI, control, and building useful systems.">
+  <title>Notes — Vasu Sharma</title>
+  <style>
+    :root { --paper: #f7f5f0; --ink: #191917; --muted: #6c6a63; --line: #d9d5ca; --accent: #7b3f2f; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; line-height: 1.6; }
+    ::selection { background: #e5d8ca; }
+    a { color: inherit; text-decoration-color: #aaa79f; text-underline-offset: .18em; }
+    a:hover { color: var(--accent); text-decoration-color: var(--accent); }
+    .page { width: min(900px, calc(100% - 48px)); margin: 0 auto; }
+    header, footer { display: flex; align-items: baseline; justify-content: space-between; gap: 32px; padding: 25px 0; border-bottom: 1px solid var(--line); }
+    .wordmark { font-size: .92rem; font-weight: 700; letter-spacing: .035em; text-decoration: none; }
+    nav { display: flex; gap: 20px; }
+    nav a { color: var(--muted); font-size: .88rem; text-decoration: none; }
+    main { padding: clamp(75px, 13vw, 150px) 0 90px; }
+    .eyebrow { margin: 0 0 18px; color: var(--accent); font-size: .72rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+    h1, h2 { font-family: Iowan Old Style, Baskerville, "Times New Roman", Times, serif; font-weight: 400; }
+    h1 { max-width: 700px; margin: 0 0 25px; font-size: clamp(3.2rem, 8vw, 6rem); line-height: .98; letter-spacing: -.055em; }
+    .intro { max-width: 630px; margin: 0; font-family: Iowan Old Style, Baskerville, Georgia, serif; font-size: clamp(1.25rem, 2.2vw, 1.55rem); line-height: 1.45; color: #3d3c38; }
+    .notes { margin-top: 80px; border-top: 1px solid var(--line); }
+    .note { padding: 27px 0; border-bottom: 1px solid var(--line); }
+    .note-meta { margin: 0 0 7px; color: var(--accent); font-size: .72rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+    h2 { margin: 0 0 8px; font-size: clamp(1.7rem, 3vw, 2.4rem); line-height: 1.12; letter-spacing: -.03em; }
+    .note p:last-child { max-width: 640px; margin: 0; color: var(--muted); }
+    footer { border-bottom: 0; color: var(--muted); font-size: .86rem; }
+    footer p { margin: 0; }
+    @media (max-width: 600px) { .page { width: min(100% - 34px, 900px); } header { padding-top: 18px; } nav { gap: 14px; } }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header>
+      <a class="wordmark" href="index.html">VASU SHARMA</a>
+      <nav aria-label="Main navigation"><a href="index.html">Home</a><a href="https://sharmavasu.substack.com/" target="_blank" rel="noreferrer">Substack</a><a href="mailto:vasu.sharma@rwth-aachen.de">Contact</a></nav>
+    </header>
+    <main>
+      <p class="eyebrow">Writing</p>
+      <h1>Notes from the work.</h1>
+      <p class="intro">A space for ideas that take longer than a project update: deploying AI in industrial settings, learning-based control, and the practice of building systems that earn trust. The full archive lives on <a href="https://sharmavasu.substack.com/" target="_blank" rel="noreferrer">Substack</a>.</p>
+      <div class="notes">
+        <article class="note">
+          <p class="note-meta">Coming soon</p>
+          <h2>Read the full archive on Substack.</h2>
+          <p>Field notes on industrial AI deployment, operational data, and the gap between a promising model and a useful system. <a href="https://sharmavasu.substack.com/" target="_blank" rel="noreferrer">Visit Substack ↗</a></p>
+        </article>
+      </div>
+    </main>
+    <footer><p>© <span id="year"></span> Vasu Sharma</p><a href="index.html">Back to home ↑</a></footer>
+  </div>
+  <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
+</body>
+</html>
