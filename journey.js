@@ -1,19 +1,19 @@
-import {createScenes} from './scenes.js?v=35'
+import {createScenes} from './scenes.js?v=37'
 import {buildHut} from './hut.js?v=35'
-import {firstBend} from './bend.js?v=35'
+import {firstBend} from './bend.js?v=37'
 import {conversation} from './bagh.js?v=35'
-import {visibility} from './visibility.js?v=35'
+import {visibility} from './visibility.js?v=37'
 import {clearing,site,trail,shore,farBank,ground,waterGeometry} from './terrain.js?v=35'
 import {plantForest} from './canopy.js?v=35'
 import {understory} from './understory.js?v=35'
 import {details} from './floor.js?v=35'
 import {atmosphere} from './atmosphere.js?v=35'
 import {controls} from './navigation.js?v=35'
-import {valley,sunlight} from './valley.js?v=35'
-import {woodland,sign,firAtlas} from './woodland.js?v=35'
+import {valley,skyDome,surveys,sunlight} from './valley.js?v=37'
+import {woodland,sign,firAtlas} from './woodland.js?v=37'
 import {loadAsset} from './assets.js'
-import {populate} from './grove.js?v=35'
-import {createTiger} from './tiger.js?v=35'
+import {populate} from './grove.js?v=37'
+import {createTiger} from './tiger.js?v=37'
 import * as T from './three.module.js'
 import {Reflector} from './Reflector.js'
 
@@ -33,20 +33,46 @@ const {smoothstep}=T.MathUtils
 let seed=47
 function rand(){seed=seed*16807%2147483647;return seed/2147483647}
 const loader=new T.TextureLoader()
+// Download small material levels first. Keep the texture objects alive so
+// shared materials, shader uniforms and animated surfaces all upgrade in place.
+const obstacles=[],upgrades=[]
 async function texture(file){
- const t=await loadAsset(loader,'forest/'+file)
+ const mip='forest/mips/'+file.split('.')[0]+'.webp'
+ const t=await loadAsset(loader,mip)
+ upgrades.push(async()=>{
+  const full=await loadAsset(loader,'forest/'+file)
+  t.dispose()
+  t.image=full.image
+  t.needsUpdate=true
+ })
  if(!file.includes("nor_gl"))t.colorSpace=T.SRGBColorSpace
  t.wrapS=t.wrapT=T.RepeatWrapping
  t.anisotropy=8
  return t
 }
-const [rock,dirt,grass,stone,wood,bark,branch,stoneN,soilN,rockN,barkN,woodN,leaf,leafN,grassN,pebbles]=await Promise.all([
+const textures=[
  'dark_rock_diff.jpg','forest_ground_04_2k.jpg','leafy_grass.jpg',
  'lichen_rock.jpg','rough_wood_2k.jpg','knotted_pine_bark.jpg','branch.webp',
  'lichen_rock_nor_gl.jpg','forest_ground_04_nor_gl.jpg','dark_rock_nor_gl.jpg',
  'knotted_pine_bark_nor_gl.jpg','rough_wood_nor_gl.jpg','leaves_forest_ground_2k.jpg',
  'leaves_forest_ground_nor_gl.jpg','leafy_grass_nor_gl.jpg','ganges_river_pebbles_2k.jpg'
-].map(texture))
+]
+const materials=textures.map(texture)
+const tasks=[...materials,texture('study.png'),firAtlas(),surveys(true),
+ createTiger(scene,cam,ground,obstacles),
+ Promise.all([materials[5],materials[11]]).then(([wood,grain])=>sign(scene,wood,grain,obstacles,ground))]
+const loading=document.querySelector('#loading')
+const progress=loading.querySelector('progress')
+progress.max=tasks.length+1
+progress.value=0
+const [rock,dirt,grass,stone,wood,bark,branch,stoneN,soilN,rockN,barkN,woodN,leaf,leafN,grassN,pebbles,
+ study,atlas,terrain,tiger]=await Promise.all(tasks.map(async task=>{
+ const result=await task
+ progress.value++
+ return result
+}))
+loading.querySelector('p').textContent='Preparing the trail…'
+await new Promise(resolve=>requestAnimationFrame(resolve))
 function place(geometry,material,x,y,z){
  const m=new T.Mesh(geometry,material)
  m.position.set(x,y,z);scene.add(m)
@@ -55,9 +81,11 @@ function place(geometry,material,x,y,z){
 const lit=options=>new T.MeshLambertMaterial(options)
 scene.background=new T.Color(0x5494d6)
 scene.fog=new T.FogExp2(0x91acc1,.0071)
-const obstacles=[]
 
-await valley(scene,rock,rockN,shore,farBank)
+skyDome(scene)
+const ridgeGroup=new T.Group()
+scene.add(ridgeGroup)
+const releasePreview=valley(ridgeGroup,rock,rockN,shore,farBank,terrain,true)
 scene.add(new T.HemisphereLight(0xe5f4ff,0xc2af8f,2.34))
 const sun=new T.DirectionalLight(0xffebc7,5.87)
 sun.target.position.set(2,0,-3)
@@ -186,7 +214,7 @@ function add(m,x,y,z,w,h,d,angle=0,color){
  if(color)m.setColorAt(m.count,color)
  m.setMatrixAt(m.count++,dummy.matrix)
 }
-const animateTrees=plantForest({clearing,shadeRoots,trail,atlas:await firAtlas(),scene,bark,barkN,branch,ground,shore,farBank,obstacles})
+const animateTrees=plantForest({clearing,shadeRoots,trail,atlas,scene,bark,barkN,branch,ground,shore,farBank,obstacles})
 const rocks=batch(new T.IcosahedronGeometry(1,1),new T.MeshStandardMaterial({map:stone,normalMap:stoneN}),3500)
 for(let i=0;i<3200;i++){
  const z=28-rand()*78,bank=i%2?shore(z):farBank(z)
@@ -253,12 +281,7 @@ for(let i=0;i<4800;i++){
 }
 seed=grassSeed
 understory({clearing,ground,trail,shore,batch,add,breeze})
-const [tiger,animateGrove]=await Promise.all([
- createTiger(scene,cam,ground,obstacles),
- populate({scene,ground,shore,farBank,trail,rand,add,batch}),
- sign(scene,wood,woodN,obstacles,ground),woodland(scene,ground,obstacles,bark,barkN)
-])
-
+let animateGrove=()=>{}
 details({clearing,ground,trail,rand,batch,add,stone,stoneN})
 // Follow the bends with cobbles and larger exposed boulders.
 const gravel=batch(new T.IcosahedronGeometry(1,1),rocks.material,1600)
@@ -268,7 +291,7 @@ for(let i=0;i<1600;i++){
  const r=.034+rand()**4*.43
  add(gravel,x,ground(x,z)-.038,z,r,r*(.52+rand()*.33),r*1.17,rand()*6,new T.Color().setScalar(.81+rand()*2))
 }
-const cabin=buildHut({scene,site,atlas:await texture("study.png"),branch,wood,woodN,rock,rockN,stone,stoneN,obstacles})
+const cabin=buildHut({scene,site,atlas:study,branch,wood,woodN,rock,rockN,stone,stoneN,obstacles})
 const scenes=createScenes(jump)
 const story=conversation(renderer.domElement)
 const navigation=controls(renderer.domElement,cam,ground,obstacles)
@@ -332,10 +355,36 @@ function frame(){
  animateTrees(time)
  animateGrove(time,elapsed)
  surface.uniforms.seconds.value=breeze.value=time
- const moved=cull(time)
+ const moved=cull(time,renderer.shadowMap.needsUpdate)
  average+=.095*(dt-average)
  if(moved&&(average>.029||time<movingUntil))movingUntil=time+.32
  draw(focus,time<movingUntil&&(elapsed<1.05||tiger.onTrail))
  renderer.shadowMap.autoUpdate=false
 }
+// Show a usable, fully 3D world before requesting the detailed scans.
+frame()
 renderer.setAnimationLoop(frame)
+async function upgradeTerrain(){
+ const full=new T.Group()
+ valley(full,rock,rockN,shore,farBank,await surveys(false),false)
+ scene.add(full)
+ releasePreview()
+}
+async function upgradeWoods(){
+ await woodland(scene,ground,obstacles,bark,barkN,atlas)
+ renderer.shadowMap.needsUpdate=true
+}
+async function upgradeGrove(){
+ animateGrove=await populate({scene,ground,shore,farBank,trail,rand,add,batch})
+ renderer.shadowMap.needsUpdate=true
+}
+// Limit competing downloads. A failed refinement leaves its first LOD playable.
+async function stream(queue){
+ for(const job of queue){
+  try{await job()}
+  catch(error){console.warn('Forest detail unavailable',error)}
+ }
+}
+stream([upgradeGrove,upgradeWoods])
+stream([upgradeTerrain])
+stream(upgrades)

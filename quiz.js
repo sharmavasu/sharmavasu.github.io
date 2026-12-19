@@ -65,7 +65,7 @@ function loadRound(key){
 export function createQuiz(exit){
  const el=id=>document.getElementById(id)
  const panel=el('quiz'),answers=el('answers'),note=el('feedback'),next=el('quiz-next')
- const source=el('reference'),key='journey.world-quiz.1'
+ const key='journey.world-quiz.1'
  let run=loadRound(key)
  function save(){
   try{localStorage.setItem(key,JSON.stringify(run))}catch{}
@@ -83,13 +83,11 @@ export function createQuiz(exit){
   answers.replaceChildren()
   panel.scrollTop=0
   answers.hidden=done
-  source.hidden=!answered
   next.hidden=!done&&!answered
   if(done){
    el('round').textContent='Final score'
    el('question').textContent=score+' out of '+total
-   const missed=questions.filter((_,i)=>picks[i]!==0).map(q=>q.category)
-   note.textContent=missed.length?'Missed categories · '+missed.join(' · '):'A clean sweep. All five categories, first try.'
+   note.textContent='Vasu founded the quiz club at his school. With a score like that, you’d fit right in.'
    next.textContent='Play again'
    return
   }
@@ -109,7 +107,6 @@ export function createQuiz(exit){
    answers.append(button)
   })
   note.textContent=answered?(picked===0?'Correct. ':'The answer was '+q.options[0]+'. ')+q.why:''
-  if(answered)source.href=q.source
   next.textContent=index+1===total?'See score →':'Next question →'
  }
  function advance(){

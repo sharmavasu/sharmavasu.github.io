@@ -3,7 +3,7 @@ import {roarAtLaunch} from './soundscape.js?v=35'
 import {muzzle} from './muzzle.js?v=35'
 import {loadAsset} from './assets.js'
 import {skin} from './skin.js?v=35'
-import {groom} from './coat.js?v=35'
+import {groom} from './coat.js?v=37'
 import * as T from './three.module.js'
 import {GLTFLoader} from './GLTFLoader.js'
 

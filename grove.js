@@ -4,7 +4,7 @@ import {GLTFLoader} from './GLTFLoader.js'
 
 const models=['fern_02','shrub_03','nettle_plant','rock_moss_set_01','pine_roots','dead_tree_trunk']
 const gltf=new GLTFLoader()
-const plants=Promise.allSettled(models.map(async (name,index)=>{
+async function plant(name,index){
  const folder='./forest/'+name
  const [{scene},alpha]=await Promise.all([loadAsset(gltf,folder+'.glb'),
   index<3?loadAsset(new T.TextureLoader(),folder+'-alpha.jpg'):null])
@@ -21,10 +21,10 @@ const plants=Promise.allSettled(models.map(async (name,index)=>{
   material.metalness=0
   return mesh
  })
-}))
+}
 
 export async function populate({scene,ground,shore,farBank,trail,rand,add,batch}){
- const groups=(await plants).map(result=>{
+ const groups=(await Promise.allSettled(models.map(plant))).map(result=>{
   if(result.status==='fulfilled')return result.value
   console.warn('Optional forest detail unavailable',result.reason)
   return []

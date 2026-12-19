@@ -7,8 +7,11 @@ const elevation=url=>loadAsset({async loadAsync(url){
  if(!response.ok)throw Error('Missing elevation survey')
  return response.arrayBuffer()
 }},url)
-const grid=elevation('./forest/manali.relief')
-const summits=elevation('./forest/trisul.bin?v=2')
+// The same two elevation surveys drive both levels of detail.
+export function surveys(preview){
+ const folder=preview?'forest/mips/':'forest/'
+ return Promise.all([elevation(folder+'manali.relief'),elevation(folder+'trisul.bin?v=2')])
+}
 
 const noise=`
 float hash(vec2 p){
@@ -31,7 +34,7 @@ float fbm(vec2 p){
  return n;
 }`
 
-export async function valley(scene,rock,normal,shore,farBank){
+export function skyDome(scene){
  const sky=new T.Mesh(new T.SphereGeometry(1200,64,40),new T.ShaderMaterial({
   side:T.BackSide,depthWrite:false,
   uniforms:{sun:{value:sunlight}},
@@ -56,15 +59,17 @@ export async function valley(scene,rock,normal,shore,farBank){
  }))
  sky.renderOrder=100
  scene.add(sky)
+}
+
+export function valley(scene,rock,normal,shore,farBank,[data,summits],preview){
 
  // The local terrain fades into the actual 360-degree Manali elevation grid.
  // Leave a basin for the walkable forest, then steepen the outer ridges.
- const data=await grid
  const rotation=-1.29
- const size=510
+ const size=preview?85:510
  const count=(size+1)**2
  const heights=new Int16Array(data,0,count)
- const relief=new T.DataTexture(new Uint8Array(data,count*2),1531,1531)
+ const relief=new T.DataTexture(new Uint8Array(data,count*2),3*size+1,3*size+1)
  relief.generateMipmaps=true
  relief.minFilter=T.LinearMipmapLinearFilter
  relief.magFilter=T.LinearFilter
@@ -135,14 +140,25 @@ export async function valley(scene,rock,normal,shore,farBank){
  }))
  ridge.rotation.y=rotation
  scene.add(ridge)
- highRange(scene,await summits,rock,normal)
+ const facets=highRange(scene,summits,rock,normal,preview)
+ return ()=>{
+  relief.dispose()
+  facets.dispose()
+  for(const mesh of scene.children){
+   mesh.geometry.dispose()
+   mesh.material.dispose()
+  }
+  scene.removeFromParent()
+ }
 }
 
 // A polar height field, with the summits separated in depth. Each sector
 // can be frustum culled independently in both the eye and reflection views.
-function highRange(scene,data,rock,normal){
- const rows=769,cols=2561,heights=new Uint16Array(data,0,rows*cols)
- const facets=new T.DataTexture(new Uint8Array(data,heights.byteLength),2561,1537)
+function highRange(scene,data,rock,normal,preview){
+ const rows=preview?97:769,cols=preview?321:2561
+ const step=(cols-1)/20
+ const heights=new Uint16Array(data,0,rows*cols)
+ const facets=new T.DataTexture(new Uint8Array(data,heights.byteLength),cols,rows*2-1)
  facets.magFilter=T.LinearFilter
  facets.minFilter=T.LinearMipmapLinearFilter
  facets.generateMipmaps=true
@@ -202,11 +218,11 @@ function highRange(scene,data,rock,normal){
     #include <colorspace_fragment>
    }`
  })
- for(let start=0;start<cols-1;start+=128){
-  const geo=new T.PlaneGeometry(1,1,128,rows-1)
+ for(let start=0;start<cols-1;start+=step){
+  const geo=new T.PlaneGeometry(1,1,step,rows-1)
   const {position,uv}=geo.attributes,metres=new Float32Array(position.count)
   for(let i=0;i<position.count;i++){
-   const col=start+i%129,row=rows-1-Math.floor(i/129)
+   const col=start+i%(step+1),row=rows-1-Math.floor(i/(step+1))
    const fraction=col/(cols-1),theta=(fraction-.5)*3.68+.125
    const d=285+1300*row/(rows-1),r=205+d*.603
    const h=heights[row*cols+col]
@@ -214,7 +230,7 @@ function highRange(scene,data,rock,normal){
    const y=r*3.29*(h-3500)/(33*d)
    position.setXYZ(i,r*Math.sin(theta),T.MathUtils.lerp(-45,y,taper),-r*Math.cos(theta))
    metres[i]=h
-   uv.setXY(i,(col+.5)/2561,(row*2+.5)/1537)
+   uv.setXY(i,(col+.5)/cols,(row*2+.5)/(rows*2-1))
   }
   // Remove buried triangles below the valley floor. Keep the outline and
   // every visible rock face at full resolution, including in the water.
@@ -229,4 +245,5 @@ function highRange(scene,data,rock,normal){
   geo.setAttribute('metres',new T.BufferAttribute(metres,1))
   scene.add(new T.Mesh(geo,material))
  }
+ return facets
 }

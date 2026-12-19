@@ -5,7 +5,7 @@ import {loadAsset} from './assets.js'
 
 const gltf=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
 const treeNames=['fir_tree_01','fir_sapling_medium','tree_small_02','pine_sapling_small']
-const models=Promise.all(treeNames.map(async name=>{
+async function treeModel(name){
  const [{scene},alpha]=await Promise.all([loadAsset(gltf,'forest/'+name+'.glb'),
   loadAsset(new T.TextureLoader(),'forest/'+name+'-alpha.jpg')])
  alpha.flipY=false
@@ -32,14 +32,18 @@ const models=Promise.all(treeNames.map(async name=>{
   m.receiveShadow=m.castShadow=true
  })
  return scene
-}))
+}
 
-// Reuse the fir's scanned needle atlas on separately grown shoots.
 export async function firAtlas(){
- const [fir]=await models
- let atlas
- fir.traverse(m=>{if(m.material?.name==='fir_tree_01_twig')atlas=m.material})
- return atlas
+ const loader=new T.TextureLoader()
+ const [map,alphaMap]=await Promise.all(['mips/fir.webp','fir_tree_01-alpha.jpg'].map(name=>loadAsset(loader,'forest/'+name)))
+ map.colorSpace=T.SRGBColorSpace
+ for(const texture of [map,alphaMap]){
+  texture.flipY=false
+  texture.wrapS=texture.wrapT=T.RepeatWrapping
+  texture.anisotropy=8
+ }
+ return {map,alphaMap}
 }
 
 // The fir's main trunk ships without UVs. Project bark onto it in local
@@ -87,8 +91,8 @@ function firBark(mesh,bark,barkN){
 
 // Keep individual bounds on detailed meshes. A turn toward the river
 // should cull geometry in the grove behind the player.
-export async function woodland(scene,ground,obstacles,bark,barkN){
- const sources=await models
+export async function woodland(scene,ground,obstacles,bark,barkN,atlas){
+ const sources=await Promise.all(treeNames.map(treeModel))
  const maps=[bark,barkN].map(texture=>{
   const t=texture.clone()
   t.repeat.set(1,1)
@@ -96,6 +100,11 @@ export async function woodland(scene,ground,obstacles,bark,barkN){
  })
  sources[0].traverse(m=>{
   if(m.isMesh&&m.material.name==='fir_tree_01_trunk_c')firBark(m,...maps)
+  if(m.material?.name==='fir_tree_01_twig'){
+   atlas.map.dispose()
+   atlas.map.image=m.material.map.image
+   atlas.map.needsUpdate=true
+  }
  })
  const sites=[
   [[-3.25,.64,1.24],[-5.5,-10,.85],[-2.8,-15.5,1.07],[-9,6,1.18],
@@ -116,9 +125,8 @@ export async function woodland(scene,ground,obstacles,bark,barkN){
  }
 }
 
-const carving=loadAsset(gltf,'forest/welcome.glb')
 export async function sign(scene,wood,grain,obstacles,ground){
- const {scene:marker}=await carving
+ const {scene:marker}=await loadAsset(gltf,'forest/welcome.glb')
  const timber=new T.MeshStandardMaterial({map:wood,normalMap:grain,roughness:.88,color:0xcb9059,side:T.DoubleSide})
  const inlay=new T.MeshStandardMaterial({color:0xffe5af,roughness:.93,emissive:0x82683b,side:T.DoubleSide})
  const iron=new T.MeshStandardMaterial({color:0x574539,metalness:.38,roughness:.67})

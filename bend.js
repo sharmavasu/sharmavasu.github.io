@@ -1,7 +1,7 @@
 import * as T from './three.module.js'
 
 import {trail} from './terrain.js?v=35'
-import {createQuiz} from './quiz.js?v=32'
+import {createQuiz} from './quiz.js?v=37'
 
 const {smoothstep,lerp}=T.MathUtils
 export function firstBend(camera,navigation,{point,open},ground,tiger){

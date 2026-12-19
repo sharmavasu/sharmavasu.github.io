@@ -30,7 +30,7 @@
  animation:appear .58s ease-out both;
  max-height:80dvh;overflow:auto;pointer-events:auto;touch-action:pan-y;
 }
-#introduction p {
+:is(#introduction,#invitation) p {
  margin:0 auto .54em;font:clamp(17px,min(2.56vw,2.95vh),26px)/1.32 Georgia,serif;
  text-wrap:balance;
 }
@@ -47,13 +47,12 @@
 }
 #contact h2 {font:normal clamp(30px,5vh,48px) Georgia,serif;margin:0 0 18px}
 #contact a {display:inline-block;margin:8px 12px;font-size:17px;text-underline-offset:5px;user-select:text}
-#contact #resume {display:block;margin:18px auto 0;color:#ffdda3}
 #words {bottom:9%;transition:opacity 1s}
 body:has(:is(#story,#chapter):is([data-stage="choice"],[data-stage="contact"],[data-stage="leaving"])) #words {opacity:0!important;transition-duration:.23s}
 @keyframes appear {from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:600px),(max-height:540px){
  :is(#story,#chapter) section{margin-bottom:max(12px,env(safe-area-inset-bottom));width:92vw}
- #introduction p{font-size:clamp(15px,2.14vh,19px)}
+ :is(#introduction,#invitation) p{font-size:clamp(15px,2.14vh,19px)}
  :is(#story,#chapter) .choices{gap:9px;font-size:14px;margin-top:6px}
  :is(#story,#chapter) .choices button{padding:0 8px}
  :is(#story,#chapter) kbd{margin:2px auto 4px;display:table}
@@ -75,15 +74,9 @@ body:has(:is(#story,#chapter):is([data-stage="choice"],[data-stage="contact"],[d
 #contact .address{display:inline-flex;align-items:center;gap:6px;vertical-align:middle}
 #contact #email{margin-right:2px}
 #contact #copy-email{display:inline-flex;align-items:center;justify-content:center;min-height:36px;gap:5px;color:#ffdda3;font-size:13px}
-#contact #resume{padding:0 18px;font-size:16px}
-#chapter #enter-hut{font:italic clamp(21px,3.25vh,32px) Georgia,serif;min-height:58px}
-#chapter #enter-hut kbd,#contact #resume kbd{display:inline-block}
-#chapter #enter-hut kbd{font:500 16px system-ui;padding:7px 15px;margin-right:3px;border-radius:7px;background:#191c16ad}
 @media(max-width:600px),(max-height:540px){
  #chapter::before{background:linear-gradient(to top,#050a09fa,#080e0bc9 40%,transparent 80%)}
  #contact .address{display:flex;justify-content:center}
  #contact #email{font-size:15px;margin-left:0}
  #contact #copy-email{padding:0 5px}
- #chapter #enter-hut{font-size:19px}
- #chapter #enter-hut kbd{font-size:14px;padding:6px 10px}
 }

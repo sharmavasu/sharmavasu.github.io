@@ -1,263 +1,124 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Vasu Sharma — machine learning, robotics, and learning-based control.">
-  <title>Vasu Sharma — Researcher & Engineer</title>
-  <style>
-    :root {
-      --paper: #f7f5f0;
-      --ink: #191917;
-      --muted: #6c6a63;
-      --line: #d9d5ca;
-      --accent: #7b3f2f;
-    }
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Journey · Vasu Sharma</title>
+<meta name="description" content="Meet Bagh, follow a Himalayan forest trail and try Vasu Sharma’s five-question quiz.">
+<link rel="modulepreload" href="./three.module.js">
+<link rel="preload" href="./forest/bengal.glb?v=8" as="fetch" crossorigin>
+<link rel="preload" href="./forest/rise.webp" as="image" crossorigin>
+<style>
+#loading{position:fixed;inset:0;z-index:8;display:grid;place-content:center;justify-items:center;gap:18px;background:radial-gradient(ellipse at 50% 30%,#25392c,#0a120e 75%);text-align:center;color:#fff7e6}
+#loading h1{font:italic clamp(32px,6vw,52px) Georgia,serif;margin:0}
+#loading progress{width:min(240px,60vw);height:4px;accent-color:#f4d698;border:none;border-radius:4px;overflow:hidden}
+#loading progress::-webkit-progress-bar{background:#ffffff36}
+#loading progress::-webkit-progress-value{background:#f4d698;transition:width .2s}
+#loading a{color:#f4d698;text-underline-offset:4px}
+#loading p{margin:0 18px}
+#loading #retry{padding:10px 20px;color:inherit;background:#14291b;border:1px solid #f4d698;border-radius:24px;cursor:pointer}
 
-    * { box-sizing: border-box; }
-    html { scroll-behavior: smooth; }
-    body {
-      margin: 0;
-      background: var(--paper);
-      color: var(--ink);
-      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      font-size: 16px;
-      line-height: 1.6;
-      text-rendering: optimizeLegibility;
-    }
-    ::selection { background: #e5d8ca; }
-    a { color: inherit; text-decoration-color: #aaa79f; text-underline-offset: 0.18em; }
-    a:hover { color: var(--accent); text-decoration-color: var(--accent); }
-    .page { width: min(1120px, calc(100% - 48px)); margin: 0 auto; }
-
-    header {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 32px;
-      padding: 25px 0 20px;
-      border-bottom: 1px solid var(--line);
-    }
-    .wordmark { font-size: 0.92rem; font-weight: 700; letter-spacing: 0.035em; text-decoration: none; }
-    nav { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 20px; }
-    nav a { color: var(--muted); font-size: 0.88rem; text-decoration: none; }
-
-    .hero {
-      display: grid;
-      grid-template-columns: minmax(0, 8fr) minmax(180px, 3fr);
-      gap: clamp(30px, 8vw, 110px);
-      align-items: end;
-      padding: clamp(74px, 13vw, 164px) 0 clamp(66px, 10vw, 126px);
-      border-bottom: 1px solid var(--line);
-    }
-    .eyebrow, .section-label {
-      margin: 0 0 18px;
-      color: var(--accent);
-      font-size: 0.72rem;
-      font-weight: 700;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-    }
-    h1, h2, h3, p { margin-top: 0; }
-    h1, h2 { font-family: Iowan Old Style, Baskerville, "Times New Roman", Times, serif; font-weight: 400; }
-    h1 { max-width: 790px; margin-bottom: 27px; font-size: clamp(3.2rem, 7.2vw, 6.6rem); line-height: 0.96; letter-spacing: -0.055em; }
-    .intro { max-width: 665px; margin-bottom: 0; color: #3d3c38; font-family: Iowan Old Style, Baskerville, Georgia, serif; font-size: clamp(1.25rem, 2.2vw, 1.6rem); line-height: 1.45; }
-    .hero-aside { border-left: 1px solid var(--line); padding: 5px 0 5px 21px; color: var(--muted); font-size: 0.9rem; }
-    .hero-aside p:last-child { margin: 0; }
-
-    section { display: grid; grid-template-columns: minmax(130px, 2fr) minmax(0, 8fr); gap: clamp(32px, 8vw, 112px); padding: clamp(60px, 8vw, 100px) 0; border-bottom: 1px solid var(--line); }
-    .section-label { margin-top: 0.55em; }
-    .section-content { min-width: 0; }
-    h2 { margin-bottom: 28px; font-size: clamp(2rem, 4vw, 3.45rem); line-height: 1.05; letter-spacing: -0.035em; }
-    .lead { max-width: 690px; font-family: Iowan Old Style, Baskerville, Georgia, serif; font-size: 1.35rem; line-height: 1.5; }
-    .muted { color: var(--muted); }
-    .details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 40px; max-width: 790px; margin-top: 43px; border-top: 1px solid var(--line); }
-    .detail { padding: 21px 0; border-bottom: 1px solid var(--line); }
-    .detail h3 { margin: 0 0 7px; font-size: 0.94rem; }
-    .detail p { margin: 0; color: var(--muted); font-size: 0.91rem; }
-
-    .timeline { margin: 43px 0 0; padding: 0; list-style: none; }
-    .timeline li { display: grid; grid-template-columns: 128px 1fr; gap: 25px; padding: 0 0 35px; }
-    .timeline li:last-child { padding-bottom: 0; }
-    .date { color: var(--muted); font-size: 0.84rem; padding-top: 0.35em; }
-    h3 { margin-bottom: 3px; font-size: 1.08rem; line-height: 1.35; }
-    .place { color: var(--accent); font-size: 0.91rem; }
-    .description { max-width: 650px; margin: 10px 0 0; color: #55534e; }
-
-    .work { border-top: 1px solid var(--line); }
-    .project { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 26px; padding: 26px 0 25px; border-bottom: 1px solid var(--line); }
-    .project h3 { font-size: 1.18rem; }
-    .project p { max-width: 650px; margin: 7px 0 0; color: #55534e; }
-    .tags { margin: 11px 0 0; color: var(--muted); font-size: 0.8rem; }
-    .arrow { align-self: start; color: var(--accent); font-family: Georgia, serif; font-size: 1.4rem; text-decoration: none; }
-
-    .awards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 40px; border-top: 1px solid var(--line); }
-    .award { padding: 21px 0; border-bottom: 1px solid var(--line); }
-    .award h3 { margin: 0 0 4px; font-size: 0.98rem; }
-    .award p { margin: 0; color: var(--muted); font-size: 0.87rem; }
-
-    footer { display: flex; align-items: baseline; justify-content: space-between; gap: 30px; padding: 26px 0 35px; color: var(--muted); font-size: 0.86rem; }
-    footer p { margin: 0; }
-    .contact-links { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 18px; }
-
-    @media (max-width: 700px) {
-      .page { width: min(100% - 34px, 1120px); }
-      header { align-items: center; padding-top: 18px; }
-      nav { gap: 12px; }
-      nav a { font-size: 0.78rem; }
-      .hero, section { grid-template-columns: 1fr; gap: 0; }
-      .hero { padding-top: 84px; }
-      .hero-aside { margin-top: 42px; border-left: 0; border-top: 1px solid var(--line); padding: 18px 0 0; }
-      .section-label { margin-bottom: 29px; }
-      .timeline li { grid-template-columns: 1fr; gap: 4px; padding-bottom: 30px; }
-      .date { padding: 0; }
-      .project { gap: 16px; }
-      .awards, .details { grid-template-columns: 1fr; }
-      footer { display: block; }
-      .contact-links { justify-content: flex-start; margin-top: 13px; }
-    }
-  </style>
-</head>
-<body>
-  <div class="page">
-    <header>
-      <a class="wordmark" href="#top">VASU SHARMA</a>
-      <nav aria-label="Main navigation">
-        <a href="#about">About</a>
-        <a href="#experience">Experience</a>
-        <a href="#work">Work</a>
-        <a href="#publications">Research</a>
-        <a href="https://sharmavasu.substack.com/" target="_blank" rel="noreferrer">Blog</a>
-        <a href="#recognition">Recognition</a>
-        <a href="mailto:vasu.sharma@rwth-aachen.de">Contact</a>
-      </nav>
-    </header>
-
-    <main id="top">
-      <div class="hero">
-        <div>
-          <p class="eyebrow">FDE AI Engineer · Researcher · Perpetual student</p>
-          <h1>I breathe<br>and discover.</h1>
-          <p class="intro">I deploy AI systems into real industrial environments—connecting data, optimization, and agent workflows so teams can make better decisions.</p>
-        </div>
-        <aside class="hero-aside">
-          <p>Based in Berlin, Germany.</p>
-          <p>FDE AI Engineer at Juna AI, deploying AI for industrial operations.</p>
-        </aside>
-      </div>
-
-      <section id="about">
-        <p class="section-label">01 / About</p>
-        <div class="section-content">
-          <h2>A quiet focus on difficult, useful problems.</h2>
-          <p class="lead">My work spans field-deployed AI, reinforcement learning, and the data and hardware that bring intelligent systems into contact with the physical world.</p>
-          <p class="muted">At Juna AI, I turn operational data into useful decision systems: connecting plant signals and production data, validating the data foundation, building agent-facing tools, and shaping the optimization workflows that people use day to day. Along the way I work with modern AI systems, Python, PyTorch, TensorFlow, Hugging Face, Docker, AWS, and the practical machinery of deployment.</p>
-          <div class="details">
-            <div class="detail"><h3>Machine learning</h3><p>PyTorch, TensorFlow, scikit-learn, representation learning, and practical model development.</p></div>
-            <div class="detail"><h3>Reinforcement learning</h3><p>Gym, Raylib, TRL, safe RL, online fine-tuning, and learning-based control.</p></div>
-            <div class="detail"><h3>Language models</h3><p>Hugging Face, FlashAttention, fine-tuning, preference optimization, and evaluation.</p></div>
-            <div class="detail"><h3>Engineering</h3><p>Git, Docker, AWS, Weights &amp; Biases, real-time systems, and embedded deployment.</p></div>
-            <div class="detail"><h3>Industrial AI deployment</h3><p>OPC UA and MES data, time-series pipelines, data validation, customer-specific configuration, and reliable production rollout.</p></div>
-            <div class="detail"><h3>Optimization &amp; AI products</h3><p>Production and energy workflows, scheduling, operational benchmarking, AI-agent tools, and decision interfaces for plant teams.</p></div>
-            <div class="detail"><h3>Languages</h3><p>English and Hindi (fluent); German (B2 / advanced).</p></div>
-            <div class="detail"><h3>Community</h3><p>Former BITSAA International team lead and manager; recipient of a social-responsibility award for student-community engagement.</p></div>
-          </div>
-        </div>
-      </section>
-
-      <section id="experience">
-        <p class="section-label">02 / Experience</p>
-        <div class="section-content">
-          <h2>Selected roles</h2>
-          <ol class="timeline">
-            <li>
-              <time class="date">Present</time>
-              <div><h3>FDE AI Engineer</h3><div class="place">Juna AI · Berlin</div><p class="description">Deploying industrial AI systems end to end: building customer-specific data foundations, agent-facing operational tools, and optimization workflows for production and energy use cases.</p></div>
-            </li>
-            <li>
-              <time class="date">2025</time>
-              <div><h3>AI Researcher</h3><div class="place">Tabularis.AI</div><p class="description">Worked on contrastive representation learning with mixture-of-expert language models for German, as well as MinHash-based deduplication pipelines for large-language-model pretraining.</p></div>
-            </li>
-            <li>
-              <time class="date">2024 — 2025</time>
-              <div><h3>MITACS Globalink Research Intern</h3><div class="place">National Research Council Canada</div><p class="description">Developed experimentally validated reinforcement-learning control for a hydrogen-blend process, with sixfold faster edge-AI inference. The work led to a peer-reviewed publication.</p></div>
-            </li>
-            <li>
-              <time class="date">2023</time>
-              <div><h3>Junior Research Fellow</h3><div class="place">University of Alberta</div><p class="description">Worked on deep-learning model predictive control for hydrogen-diesel engines and real-time embedded deployment using recurrent networks and acados.</p></div>
-            </li>
-            <li>
-              <time class="date">2021 — 2025</time>
-              <div><h3>MSc, Robotic Systems Engineering</h3><div class="place">RWTH Aachen</div><p class="description">Specialized in machine learning and learning-based control. Thesis: safe reinforcement-learning-based control for hydrogen dual-fuel engines, received with distinction.</p></div>
-            </li>
-          </ol>
-        </div>
-      </section>
-
-      <section id="work">
-        <p class="section-label">03 / Work</p>
-        <div class="section-content">
-          <h2>Things I have built and studied.</h2>
-          <div class="work">
-            <article class="project"><div><h3>Field-deployed industrial AI</h3><p>Building the connective tissue between plant data and useful decisions: customer-specific ingestion and validation, operational benchmarks, agent tools, and production-optimization workflows.</p><div class="tags">OPC UA · MES · Time-series data · AI agents · Optimization</div></div></article>
-            <article class="project"><div><h3>Safe Reinforcement Learning</h3><p>Safe reinforcement learning for real-time control of a hydrogen dual-fuel engine, using FPGA-based pressure sensing and online fine-tuning.</p><div class="tags">TensorFlow · Raylib · Reinforcement learning · Embedded control</div></div></article>
-            <article class="project"><div><h3>Dual-Arm Teleoperation System</h3><p>A real-time interface for two 6DOF robot arms, combining camera-based hand tracking and collision avoidance at 40–60Hz control frequency.</p><div class="tags">ROS 2 · OpenCV · MediaPipe · Python</div></div></article>
-            <article class="project"><div><h3>LLaVA-ORPO</h3><p>Aligning the LLaVA-1.6 7B vision-language model with human preferences using ORPO on the RLAIF-V dataset for stronger multimodal understanding.</p><div class="tags">PyTorch · Transformers · QLoRA · PEFT</div></div></article>
-            <article class="project"><div><h3>Small Model Reinforced Tuning (SMaRT)</h3><p>Fine-tuning causal language models for mathematical equation generation using two-stage supervised fine-tuning and GRPO with custom reward functions.</p><div class="tags">TRL · GRPO · LoRA · Qwen</div></div></article>
-          </div>
-        </div>
-      </section>
-
-      <section id="publications">
-        <p class="section-label">04 / Publications</p>
-        <div class="section-content">
-          <h2>Recent research</h2>
-          <div class="work">
-            <article class="project"><div><h3>Incorporating a Deep Neural Network into Moving Horizon Estimation for Embedded Thermal Torque Derating of an Electric Machine</h3><p>Co-author · <em>Energies</em>, 2025. A neural-estimation approach for embedded electric-machine control.</p></div><a class="arrow" href="https://doi.org/10.3390/en18143813" target="_blank" rel="noreferrer" aria-label="Read publication">↗</a></article>
-            <article class="project"><div><h3>Safe Reinforcement Learning-Based Control for Hydrogen Diesel Dual-Fuel Engines</h3><p>Co-author · <em>IFAC-PapersOnLine</em>, 2025. Learning-based control for cleaner dual-fuel engine operation.</p></div><a class="arrow" href="https://arxiv.org/abs/2502.09826" target="_blank" rel="noreferrer" aria-label="Read publication">↗</a></article>
-            <article class="project"><div><h3>Safe Reinforcement Learning for Hydrogen Dual-Fuel Engine Control: Online RL with Fine-tuning</h3><p>Software release · Zenodo, 2025.</p></div><a class="arrow" href="https://zenodo.org/records/14883102" target="_blank" rel="noreferrer" aria-label="View software release">↗</a></article>
-          </div>
-        </div>
-      </section>
-
-      <section id="blog">
-        <p class="section-label">05 / Blog</p>
-        <div class="section-content">
-          <h2>Notes from the work.</h2>
-          <div class="work">
-            <article class="project">
-              <div>
-                <h3>Field notes on AI, industry, and control</h3>
-                <p>A small, evolving collection of writing on deploying AI in the real world, learning-based control, and the systems behind useful decisions. Read the full archive on Substack.</p>
-                <div class="tags">Field deployment · Industrial AI · Reinforcement learning · Building in public</div>
-              </div>
-              <a class="arrow" href="https://sharmavasu.substack.com/" target="_blank" rel="noreferrer" aria-label="Read the blog on Substack">↗</a>
-            </article>
-          </div>
-        </div>
-      </section>
-
-      <section id="recognition">
-        <p class="section-label">06 / Recognition</p>
-        <div class="section-content">
-          <h2>Grateful for the encouragement.</h2>
-          <div class="awards">
-            <article class="award"><h3>Best of Class Award, 2024</h3><p>RWTH International Academy · Recognized for the best CGPA in Robotic Systems Engineering</p></article>
-            <article class="award"><h3>Dean’s List</h3><p>RWTH Aachen · Recognized among the top 5% of students</p></article>
-            <article class="award"><h3>NRC–MITACS–RWTH Globalink Research Award</h3><p>National Research Council Canada · 2024</p></article>
-            <article class="award"><h3>Junior Research Fellowship</h3><p>University of Alberta · Awarded for work on deep-learning-based model predictive control</p></article>
-            <article class="award"><h3>Social Responsibility Award, 2023</h3><p>RWTH International Academy · Recognized for social engagement during the master’s programme</p></article>
-            <article class="award"><h3>Research Experience Fellowship, 2023</h3><p>University of Alberta</p></article>
-          </div>
-        </div>
-      </section>
-    </main>
-
-    <footer>
-      <p>© <span id="year"></span> Vasu Sharma</p>
-      <div class="contact-links"><a href="mailto:vasu.sharma@rwth-aachen.de">Email</a><a href="https://de.linkedin.com/in/vasu-sharma-869706123" target="_blank" rel="noreferrer">LinkedIn</a><a href="#top">Back to top ↑</a></div>
-    </footer>
+body{margin:0;background:#0c110e;color:white;overflow:hidden;touch-action:none;font:14px system-ui;user-select:none}
+canvas{display:block}
+footer,#veil,#words,body:after{position:fixed;pointer-events:none}
+body:after{content:"";inset:0;background:radial-gradient(ellipse at 52% 43%,transparent 55%,#07151326)}
+footer,#words{bottom:6%;left:50%;transform:translateX(-50%);white-space:nowrap;z-index:2;text-shadow:0 1px 5px #000,0 1px 16px #000}
+footer{font-size:13px;letter-spacing:.04em;transition:opacity .8s}
+#veil{inset:0;opacity:0;background:radial-gradient(ellipse,transparent 12%,#250f09aa 60%,#100203 98%)}
+#words{font:italic clamp(27px,3.4vw,48px) Georgia;opacity:0;transition:opacity 1.3s}
+#sound{position:fixed;z-index:3;right:20px;top:20px;border:1px solid #ffffff45;background:#0b151d80;color:white;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;cursor:pointer;backdrop-filter:blur(7px)}
+button:hover{background:#0b151db5}
+button:focus-visible{outline:2px solid white;outline-offset:3px}
+button[aria-pressed=false] .waves,button[aria-pressed=true] .muted{display:none}
+</style>
+<link rel="stylesheet" href="./bagh.css?v=37">
+<link rel="stylesheet" href="./chapters.css?v=37">
+<link rel="license" href="./forest/credits.md">
+<div id="veil"></div>
+<footer></footer>
+<div id="loading">
+ <h1>The Journey</h1>
+ <progress aria-label="Loading the forest"></progress>
+ <p role="status">Loading the forest…</p>
+ <button id="retry" hidden>Try again</button>
+ <a href="./profile.html">Vasu’s profile</a>
+</div>
+<button id="sound" aria-label="Sound off" aria-pressed="false">
+ <svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M3 9h4l5-4.5v15L7 15H3z"/>
+  <path class="waves" d="M15.7 8.5a5 5 0 0 1 0 7M18.6 5.5a9.2 9.2 0 0 1 0 13"/>
+  <path class="muted" d="m16.5 9.5 5 5m0-5-5 5"/>
+ </svg>
+</button>
+<nav id="scene-nav" aria-label="Journey scenes" hidden>
+ <button id="previous" title="Previous scene (Backspace)" aria-label="Previous scene" hidden>
+  <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l-6 6 6 6M3 11h11a6 6 0 0 1 6 6v2"/></svg>
+ </button>
+ <button id="scenes" aria-expanded="false" aria-controls="scene-menu">
+  Scenes
+  <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3.5 6 4.5 4.5L12.5 6"/></svg>
+ </button>
+ <div id="scene-menu" hidden></div>
+</nav>
+<div id="words">“Rise my friend.”</div>
+<div id="story" aria-live="polite">
+ <button id="prompt" hidden>Press any key to continue.</button>
+ <section id="introduction" aria-label="Bagh" hidden>
+  <p>Welcome, my friend. I’m <em>Bagh</em>. If you’re here to find Vasu, I know a shortcut.</p>
+  <p>Press Enter for his contact details, or follow me along the river to the hut. Vasu left a quiz there for you.</p>
+  <div class="choices">
+   <button id="details"><kbd>Enter</kbd> Contact Vasu</button>
+   <button id="explore"><kbd>Any other key</kbd> Take the long way</button>
   </div>
-  <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
-</body>
+ </section>
+ <section id="contact" aria-labelledby="contact-name" hidden>
+  <h2 id="contact-name">Vasu Sharma</h2>
+  <div class="address">
+   <a id="email" href="mailto:sharmavazu@gmail.com">sharmavazu@gmail.com</a>
+   <button id="copy-email" aria-label="Copy email address" title="Copy email address">
+    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" aria-hidden="true">
+     <rect x="8" y="8" width="13" height="13" rx="2.5"/><path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v9a1 1 0 0 0 1 1h1"/>
+    </svg>
+    <span>Copy</span>
+   </button>
+  </div>
+  <a href="https://de.linkedin.com/in/vasu-sharma-869706123" target="_blank" rel="noreferrer">LinkedIn ↗</a>
+  <div class="choices">
+   <button id="resume"><kbd>Enter</kbd> Continue the journey</button>
+  </div>
+ </section>
+</div>
+<div id="chapter" aria-live="polite" hidden>
+ <section id="invitation" aria-label="The mountain hut" hidden>
+  <p>“Vasu grew up in these mountains. His curiosity won him many a quiz. How would you fare in a round of five?”</p>
+  <div class="choices">
+   <button id="enter-hut"><kbd>Enter</kbd> Start the quiz</button>
+   <button id="keep-walking"><kbd>Esc</kbd> Keep exploring</button>
+  </div>
+ </section>
+ <section id="quiz" aria-label="Vasu’s quiz" hidden>
+  <div id="round"></div>
+  <h2 id="question"></h2>
+  <div id="answers"></div>
+  <p id="feedback"></p>
+  <button id="quiz-next" hidden>Next question →</button>
+  <button id="quiz-exit">Continue the journey →</button>
+ </section>
+</div>
+<script type="module">
+ const loading=document.querySelector('#loading')
+ const retry=loading.querySelector('#retry')
+ retry.onclick=()=>location.reload()
+ const timer=setTimeout(()=>{retry.hidden=false},30000)
+ try{
+  await import('./journey.js?v=37')
+  loading.remove()
+ }catch(error){
+  console.error(error)
+  loading.querySelector('progress').hidden=true
+  loading.querySelector('p').textContent=/WebGL/i.test(error.message)
+    ?'This browser couldn’t start WebGL. Try enabling hardware acceleration.'
+    :'The forest couldn’t load. Check your connection and try again.'
+  retry.hidden=false
+ }finally{clearTimeout(timer)}
+</script>
 </html>

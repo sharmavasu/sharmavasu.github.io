@@ -7,7 +7,11 @@
  border:1px solid #ffffff40;background:#101912a6;backdrop-filter:blur(8px);
  border-radius:28px;min-height:44px;padding:0 15px;
 }
-#scene-nav #previous {font-size:20px;width:44px;padding:0}
+#scene-nav > button:not([hidden]){display:inline-flex;align-items:center;justify-content:center;gap:8px;line-height:1}
+#scene-nav #previous{width:44px;padding:0}
+#scenes svg{transition:transform .18s ease}
+#scenes[aria-expanded=true] svg{transform:rotate(180deg)}
+@media(prefers-reduced-motion:reduce){#scenes svg{transition:none}}
 #scene-nav button:hover,#scene-nav [aria-expanded=true]{background:#1a2b21ed}
 #scene-nav #scene-menu {
  position:absolute;top:52px;left:0;min-width:220px;max-height:calc(100dvh - 98px);
@@ -17,7 +21,6 @@
 #scene-nav #scene-menu button{display:block;width:100%;border:0;border-radius:7px;text-align:left;background:none}
 #scene-nav #scene-menu button:is(:hover,[aria-current]){color:#ffdf9e;background:#ffedce14}
 #scene-nav #scene-menu button[aria-current]::after{content:' •';float:right}
-#chapter #invitation p{font:clamp(17px,2.45vh,23px)/1.32 Georgia,serif;color:#ffedcf;text-wrap:balance;max-width:640px;margin:0 auto 10px}
 #chapter:has(#quiz:not([hidden]))::before {background:linear-gradient(transparent 30%,#0f0a0588)}
 #chapter #quiz{
  background:linear-gradient(106deg,#fff7df,#f3e4c2);color:#292516;text-shadow:none;
@@ -52,15 +55,9 @@
  #chapter #answers button{text-align:left;padding:6px 12px}
 }
 #scene-nav[hidden]{display:none}
-#previous svg{vertical-align:middle}
-#chapter #keep-walking{display:block;margin:0 auto;color:#ffe2ad;font-size:14px}
-#chapter #keep-walking:hover{color:white;text-decoration:underline}
-#chapter #invitation{margin-bottom:max(10px,2vh)}
 #scene-menu{touch-action:pan-y}
-@media(max-height:540px){#chapter #invitation p{margin-bottom:0}#chapter #enter-hut{min-height:44px}}
 #chapter #answers:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
 #chapter #answers button{text-align:left}
-#chapter #reference{font-size:12px;color:#754f2d;margin-right:6px}
 #chapter #feedback{margin-bottom:0}
 #chapter #quiz h2{font-size:clamp(19px,2.7vh,25px)}
 @media(max-width:520px){#chapter #answers:not([hidden]){grid-template-columns:1fr}#chapter #quiz-exit{display:block;margin:4px auto 0}}

@@ -41,7 +41,7 @@ function indexBatch(mesh){
   let changed=false
   for(const cell of cells){
    const near=!mesh.userData.range||cell.box.distanceToPoint(camera.position)<mesh.userData.range
-   const visible=near&&(frustum.intersectsBox(cell.box)||
+   const visible=!frustum||near&&(frustum.intersectsBox(cell.box)||
      (reflect&&mesh.layers.isEnabled(0)&&frustum.intersectsBox(cell.mirror)))
    if(visible!==cell.visible)changed=true
    cell.visible=visible
@@ -63,8 +63,14 @@ function indexBatch(mesh){
 export function visibility(scene,camera,river){
  const batches=[]
  camera.layers.enable(1)
- scene.traverse(object=>{
+ function register(object){
   if(object.isInstancedMesh&&object.count>1)batches.push(indexBatch(object))
+ }
+ scene.traverse(register)
+ // Later batches join the same culling pass without reindexing clipped meshes.
+ scene.addEventListener('childadded',event=>{
+  const mesh=event.child
+  if(mesh.isInstancedMesh)queueMicrotask(()=>{register(mesh);previous.elements.fill(0)})
  })
  const frustum=new T.Frustum(),vp=new T.Matrix4(),previous=new T.Matrix4()
  const segments=[]
@@ -82,14 +88,20 @@ export function visibility(scene,camera,river){
   renderReflection.apply(this,args)
   last=time
  }
- return seconds=>{
+ return (seconds,bakeShadows)=>{
   time=seconds
   camera.updateMatrixWorld()
   vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
   moved=!vp.equals(previous)
-  if(!moved)return false
-  // The first render bakes the entire forest into the static sun shadow map.
+  // A shadow refresh also needs trees behind the player. Restore the full
+  // instance lists for one frame, then cull again even if the camera is still.
   if(first){first=false;return}
+  if(bakeShadows){
+   for(const update of batches)update(null,camera,false)
+   previous.elements.fill(0)
+   return false
+  }
+  if(!moved)return false
   previous.copy(vp)
   frustum.setFromProjectionMatrix(vp)
   river.visible=segments.some(b=>frustum.intersectsBox(b))
