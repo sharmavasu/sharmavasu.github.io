@@ -84,6 +84,7 @@ export function createQuiz(exit){
   panel.scrollTop=0
   answers.hidden=done
   next.hidden=!done&&!answered
+  el('quiz-exit').innerHTML='<kbd>'+(done?'Enter':'Esc')+'</kbd> Continue the journey'
   if(done){
    el('round').textContent='Final score'
    el('question').textContent=score+' out of '+total
@@ -121,7 +122,7 @@ export function createQuiz(exit){
  return {
   show(visible){panel.hidden=!visible;if(visible)draw()},
   key(value){
-   if(value==='Enter')advance()
+   if(value==='Enter')run.index===total?exit():advance()
    if(/^[1234]$/.test(value))choose(Number(value)-1)
   }
  }

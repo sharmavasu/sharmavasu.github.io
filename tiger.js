@@ -1,9 +1,9 @@
 import {companion} from './companion.js?v=35'
-import {roarAtLaunch} from './soundscape.js?v=35'
+import {roarAtLaunch} from './soundscape.js?v=48'
 import {muzzle} from './muzzle.js?v=35'
 import {loadAsset} from './assets.js'
 import {skin} from './skin.js?v=35'
-import {groom} from './coat.js?v=37'
+import {groom} from './coat.js?v=48'
 import * as T from './three.module.js'
 import {GLTFLoader} from './GLTFLoader.js'
 
@@ -200,7 +200,8 @@ export async function createTiger(scene,cam,ground,obstacles){
   const launch=.43,land=1.22,stop=1.355
   if(!called&&t>=launch-.061){
    called=true
-   roarAtLaunch()
+   // A scene shortcut can start after landing. Only a real leap should roar.
+   if(t<land)roarAtLaunch()
   }
   const snarl=smoothstep(t,.335,.543)*(1-smoothstep(t,.92,1.46))
   const opening=snarl*(.94+.06*sin(31*t))
@@ -314,10 +315,10 @@ export async function createTiger(scene,cam,ground,obstacles){
   if(!reduced)document.querySelector('canvas').style.filter=shock>.01?'blur('+shock*2.6+'px) saturate('+(1-.58*shock)+')':''
   if(t>4.73&&!words.style.opacity){words.style.opacity=1}
  }
- function reset(skipLeap=false){
+ function reset(){
   onTrail=false
   transition=null
-  called=skipLeap
+  called=false
   leadTrail=companion(body,ground,obstacles)
   body.rotation.set(0,0,0,'YXZ')
   body.position.copy(origin)

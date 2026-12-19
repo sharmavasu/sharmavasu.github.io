@@ -48,6 +48,8 @@
 #quiz #quiz-exit{color:#654829;margin:13px 7px 0}
 #quiz #quiz-next:hover{background:#325943}
 #quiz #quiz-exit:hover{text-decoration:underline}
+#quiz #quiz-exit kbd{color:inherit;border-color:#90704180}
+@media(pointer:fine){#quiz #quiz-exit kbd{display:inline-block;margin:0 7px 0 0}}
 #chapter #quiz button:focus-visible{outline-color:#995a2f}
 @media(max-width:600px){
  #scene-nav{left:10px;top:14px;gap:3px}

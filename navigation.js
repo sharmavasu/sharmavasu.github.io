@@ -1,5 +1,5 @@
 import * as T from './three.module.js'
-import {audio} from './soundscape.js?v=35'
+import {audio} from './soundscape.js?v=48'
 
 const {sin,cos,hypot,PI}=Math
 const {clamp,damp}=T.MathUtils
@@ -74,7 +74,7 @@ export function controls(view,cam,ground,obstacles){
    if(d<r&&d>0){nx=ox+a*r/d;nz=oz+b*r/d}
   }
   input.x=clamp(nx,pastBagh?-22:-16,28)
-  input.z=clamp(nz,pastBagh?-50:-18.8,31)
+  input.z=clamp(nz,pastBagh?-73.1:-18.8,31)
   return hypot(input.x-x,input.z-z)
  }
  function move(dt,guide){

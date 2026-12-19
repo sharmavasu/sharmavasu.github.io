@@ -20,11 +20,17 @@ export function clearing(x,z,margin=0){
  if(v< -3&&v> -10-margin&&abs(u-2.35)<1.74+margin)return true
  return v> -3.6-margin&&v<4.5+margin&&abs(u)<3.6+margin
 }
+// Beyond the hut the trail stays on the wooded shelf before curving
+// back down to the river. The exit puts the player on the descending bend.
+export const pass={x:-19.24,z:-64.78}
 export function trail(z){
  const path=.56*sin(.35*z)-.24-8*smoothstep(-z,24,41)+.82*bend(max(0,z))
  const front=lerp(path,site.x+(max(z,site.z)-site.z)*s/c,smoothstep(-z,29.4,34))
- const behind=site.x+1.8/c+(z-site.z)*s/c+3.8*smoothstep(-z,45,53)
- return lerp(front,behind,smoothstep(-z,37,40)*(1-smoothstep(-z,52,62)))
+ const behind=site.x+1.8/c+(z-site.z)*s/c
+ const along=max(0,z-pass.z)
+ const shelf=pass.x+.245*along+.52*sin(.46*along)
+ const approach=lerp(behind,shelf,smoothstep(-z,41.6,44.8))
+ return lerp(front,approach,smoothstep(-z,37,40)*(1-smoothstep(-z,-pass.z,77)))
 }
 export function ground(x,z){
  const edge=max(shore(z)-x,x-farBank(z))

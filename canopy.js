@@ -216,6 +216,7 @@ export function plantForest({clearing,shadeRoots,trail,atlas,scene,bark,barkN,br
   const matrix=new T.Matrix4().makeRotationY(a).scale(new V(w,h/12,w))
   const color=new T.Color().setHSL(.18+rand()*.19,.055+rand()*.17,.53+rand()*.26)
   if(clearing(x,z,1.6)||(z< -29&&z> -36&&Math.abs(x-trail(z))<3.6))return
+  if(z< -51&&z> -76&&Math.abs(x-trail(z))<3.3)return
   shadeRoots(x,z,w)
   const bury=near?.17:Math.max(.27,.48*w)+.78*T.MathUtils.smoothstep(Math.abs(z),36,63)
   const base=Math.min(ground(x,z),ground(x+.18*w,z),ground(x-.18*w,z),ground(x,z-.27*w),ground(x,z+.27*w))
@@ -249,6 +250,17 @@ export function plantForest({clearing,shadeRoots,trail,atlas,scene,bark,barkN,br
  // the right-hand shoulder of these two firs at the turn.
  plant(-4.97,-25.8,12,true)
  plant(-6.17,-26.86,15,true)
+ // The pass is now walkable. Frame it with small groups on the uphill
+ // side and leave gaps between the riverside firs for the mountain view.
+ for(const [z,offset,height] of [
+  [-53,-4.7,11],[-54.6,-6.9,8],[-57,4.3,12],[-58,-5.7,14],
+  [-60.5,-4.2,9],[-61.8,-8.3,13],[-64.5,5.6,10],[-65,-4.8,12],
+  [-67,-6.4,15],[-68.7,-4,8],[-71,-6.2,13],[-74,-4.2,10]
+ ])plant(trail(z)+offset,z,height,false)
+ for(let i=0;i<38;i++){
+  const z=-59-rand()*25
+  plant(trail(z)-7.8-rand()*12,z,6+rand()*13,false)
+ }
  for(const [index,trees] of groups){
   const [wood,sprays,tips,sprigs]=buildTree(index,index<6)
   for(const [geo,material] of [[wood,trunk],[sprays,canopy],[tips,newGrowth],[sprigs,detail]]){

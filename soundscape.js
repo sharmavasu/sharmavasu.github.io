@@ -1,7 +1,7 @@
 import {loadAsset} from './assets.js'
 
 const button=document.querySelector('#sound')
-let context,master,roar,enabled=false
+let context,master,roar,forest,enabled=false,indoors=false
 const audioLoader={async loadAsync(url){
  const response=await fetch(url)
  if(!response.ok)throw new Error('Audio request failed')
@@ -15,21 +15,29 @@ function start(){
  master=context.createGain()
  master.gain.value=0
  master.connect(context.destination)
+ if(indoors)startBay()
  sample('roar.wav').then(buffer=>{roar=buffer}).catch(e=>console.warn('Roar unavailable',e))
  sample('canopy.mp3').then(buffer=>{
   const birds=context.createBufferSource(),level=context.createGain()
   birds.buffer=buffer
   birds.loop=true
-  level.gain.value=.064
+  forest=level
+  level.gain.value=indoors?0:.064
   birds.connect(level).connect(master)
   birds.start()
  }).catch(e=>console.warn('Birdsong unavailable',e))
 }
+function fade(){
+ if(!master)return
+ const audible=enabled&&!document.hidden
+ master.gain.setTargetAtTime(audible?1:0,context.currentTime,audible?.38:.025)
+}
+document.addEventListener('visibilitychange',fade)
 function toggle(){
  if(!context)start()
  enabled=!enabled
  if(enabled)context.resume()
- master.gain.setTargetAtTime(enabled?1:0,context.currentTime,enabled?.62:.025)
+ fade()
  button.setAttribute('aria-label',enabled?'Sound on':'Sound off')
  button.setAttribute('aria-pressed',String(enabled))
 }
@@ -51,4 +59,120 @@ export function roarAtLaunch(){
  pan.pan.linearRampToValueAtTime(0,now+.48)
  source.connect(level).connect(pan).connect(master)
  source.start()
+}
+
+// Keep the fan and the distant tool sounds on one bus, upstream of mute.
+let bay,timer
+function startBay(){
+ const bus=bay=context.createGain()
+ bus.gain.value=0
+ bus.connect(master)
+ bus.gain.setTargetAtTime(1,context.currentTime,.43)
+ const sampleRate=context.sampleRate
+ const noise=context.createBuffer(1,sampleRate*3,sampleRate)
+ const samples=noise.getChannelData(0)
+ for(let i=0;i<samples.length;i++)samples[i]=2*Math.random()-1
+ const fan=context.createBufferSource(),filter=context.createBiquadFilter()
+ fan.buffer=noise;fan.loop=true
+ filter.type='lowpass';filter.frequency.value=430
+ const breeze=context.createGain()
+ breeze.gain.value=.099
+ fan.connect(filter).connect(breeze).connect(bus)
+ fan.start()
+ const motors=[73,147.2,219].map((hz,i)=>{
+  const motor=context.createOscillator(),gain=context.createGain()
+  motor.frequency.value=hz;gain.gain.value=.005/(i+1)
+  motor.connect(gain).connect(bus);motor.start()
+  return motor
+ })
+ bus.stop=()=>{
+  clearTimeout(timer)
+  bus.gain.setTargetAtTime(0,context.currentTime,.13)
+  for(const source of [fan,...motors])source.stop(context.currentTime+.92)
+  fan.onended=()=>bus.disconnect()
+ }
+ let pattern=0
+ function tools(){
+  if(bus!==bay)return
+  if(enabled){
+   const t=context.currentTime+.02
+   if(pattern%3===1){
+    const hiss=context.createBufferSource(),band=context.createBiquadFilter()
+    const volume=context.createGain(),pan=context.createStereoPanner()
+    pan.pan.value=.45
+    hiss.buffer=noise;band.type='bandpass';band.frequency.value=1920
+    band.frequency.exponentialRampToValueAtTime(720,t+1.3)
+    volume.gain.setValueAtTime(0,t)
+    volume.gain.linearRampToValueAtTime(.038,t+.1)
+    volume.gain.exponentialRampToValueAtTime(.0001,t+1.52)
+    hiss.connect(band).connect(volume).connect(pan).connect(bus)
+    hiss.start(t);hiss.stop(t+1.56)
+   }else if(pattern%3===0){
+    for(const dt of [0,.43,.94])for(let i=0;i<6;i++)
+     tap(t+dt+i*.033,760+Math.random()*125,.004,.024,-.41)
+   }else{
+    tap(t,479,.009,.28,.28)
+    tap(t+.36,475,.007,.43,.28)
+   }
+   pattern++
+  }
+  timer=setTimeout(tools,3800+Math.random()*3000)
+ }
+ timer=setTimeout(tools,1140)
+}
+// Inharmonic partials give each tool a short metallic ring.
+function tap(time,hz,level,decay,side){
+ const pan=context.createStereoPanner()
+ pan.pan.value=side;pan.connect(bay)
+ for(const ratio of [1,1.62,2.75,4.19]){
+  const tone=context.createOscillator(),amp=context.createGain()
+  tone.frequency.value=hz*ratio
+  amp.gain.setValueAtTime(0,time)
+  amp.gain.linearRampToValueAtTime(level/ratio,time+.003)
+  amp.gain.exponentialRampToValueAtTime(.00001,time+decay)
+  tone.connect(amp).connect(pan)
+  tone.start(time);tone.stop(time+decay+.01)
+ }
+}
+export function testJoint(fits){
+ if(!bay||!enabled)return
+ tap(context.currentTime,331,.019,.28,0)
+ if(fits)tap(context.currentTime+.18,651,.009,.4,.12)
+}
+export function insideGarage(value){
+ if(indoors===value)return
+ indoors=value
+ if(forest)forest.gain.setTargetAtTime(value?0:.064,context.currentTime,.24)
+ if(indoors&&context)startBay()
+ else if(bay){bay.stop();bay=null}
+}
+
+// A subdued exhaust note rises with the dyno sweep and drops on lift-off.
+export function rev(seconds){
+ if(!bay||!enabled)return
+ const now=context.currentTime
+ const volume=context.createGain()
+ const filter=context.createBiquadFilter()
+ filter.type='lowpass';filter.frequency.value=670
+ filter.connect(volume).connect(bay)
+ volume.gain.setValueAtTime(0,now)
+ volume.gain.linearRampToValueAtTime(.026,now+.14)
+ volume.gain.linearRampToValueAtTime(.037,now+seconds)
+ volume.gain.exponentialRampToValueAtTime(.0001,now+seconds+.52)
+ for(const harmonic of [1,2.005,3,4.02,6,8.03]){
+  const tone=context.createOscillator(),level=context.createGain()
+  const base=4000/60*harmonic
+  tone.type=harmonic===1?'triangle':'sine'
+  tone.frequency.setValueAtTime(base,now)
+  tone.frequency.linearRampToValueAtTime(base*3,now+seconds)
+  tone.frequency.exponentialRampToValueAtTime(base*.7,now+seconds+.45)
+  level.gain.value=.84/Math.sqrt(harmonic)
+  tone.connect(level).connect(filter)
+  tone.start(now);tone.stop(now+seconds+.6)
+ }
+ return ()=>{
+  if(context.currentTime>=now+seconds-.05)return
+  volume.gain.cancelScheduledValues(context.currentTime)
+  volume.gain.setTargetAtTime(0,context.currentTime,.038)
+ }
 }

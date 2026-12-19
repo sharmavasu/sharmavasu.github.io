@@ -1,4 +1,4 @@
-const chapters=new Map([['forest','Opening scene'],['choice','Meet Bagh'],['quiz','Quiz time']])
+const chapters=new Map([['forest','Opening scene'],['choice','Meet Bagh'],['quiz','Quiz time'],['garage','Inspired Karters']])
 
 export function createScenes(jump){
  const nav=document.querySelector('#scene-nav')

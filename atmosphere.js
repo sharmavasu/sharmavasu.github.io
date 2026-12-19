@@ -100,7 +100,7 @@ export function atmosphere(renderer,scene,cam,sun,sunlight){
    }`
  })
  pass.add(new T.Mesh(new T.PlaneGeometry(2,2),material))
- return (focus=0,fast=false)=>{
+ return (focus=0,fast=false,output=null)=>{
   const buffer=fast?motion:target
   renderer.getDrawingBufferSize(size)
   if(fast)size.multiplyScalar(Math.min(1,1.12/renderer.getPixelRatio())).floor()
@@ -112,7 +112,7 @@ export function atmosphere(renderer,scene,cam,sun,sunlight){
   renderer.setRenderTarget(buffer)
   renderer.render(scene,cam)
   material.uniforms.shadows.value=sun.shadow.map.texture
-  renderer.setRenderTarget(null)
+  renderer.setRenderTarget(output)
   renderer.render(pass,ortho)
  }
 }

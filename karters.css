@@ -1,0 +1,128 @@
+#workshop{position:fixed;inset:0;z-index:3;pointer-events:none;color:#fffaf0;text-align:center}
+#workshop[hidden],#workshop [hidden]{display:none}
+#workshop button,#workshop input{pointer-events:auto;cursor:pointer}
+#workshop[data-screen="intro"],#workshop[data-screen="done"]{background:linear-gradient(transparent 52%,#090e15c9 77%,#080b0ff5);text-shadow:0 2px 9px #000b}
+#workshop #bay-copy{position:absolute;left:5%;right:5%;bottom:max(4vh,env(safe-area-inset-bottom));margin:auto}
+#workshop .overline{font:650 11px system-ui;letter-spacing:.18em;color:#ffc47a;text-transform:uppercase}
+#bay-copy h2{font:normal clamp(26px,4.4vh,46px)/1.1 Georgia,serif;margin:9px 0}
+#bay-copy p{max-width:650px;margin:0 auto 10px;font:clamp(16px,2.4vh,22px)/1.33 Georgia,serif;text-wrap:balance}
+#workshop button{color:inherit;background:none;border:none;font:500 15px system-ui;padding:0 12px;min-height:44px;text-shadow:inherit;border-radius:6px}
+#workshop button:hover{color:#ffcd83}
+#workshop kbd{display:inline-block;border:1px solid #f4dfb483;border-radius:5px;padding:4px 9px;margin-right:7px;font:500 12px system-ui;color:#ffe6ba}
+#workshop #step-through{position:absolute;bottom:8%;left:50%;transform:translateX(-50%);border:1px solid #ffce7c75;background:#0f140fda;padding:0 18px;white-space:nowrap}
+#workshop #inspection{position:absolute;inset:0;background:linear-gradient(#05131cef,#05131cac 20%,transparent 33%,transparent 49%,#06131de6 81%)}
+#inspection header{position:absolute;top:max(78px,11vh);width:100%;text-shadow:0 1px 6px #0a1119}
+#inspection h2{font:normal clamp(22px,3.55vh,32px) Georgia,serif;margin:6px auto}
+#inspection p{margin:4px auto;line-height:1.5;text-wrap:balance}
+#fixture-controls{position:absolute;left:50%;transform:translateX(-50%);bottom:max(3vh,16px);width:min(590px,90vw);pointer-events:auto}
+#fixture-controls .settings{display:flex;gap:clamp(18px,4vw,44px);text-align:left;margin:16px 0 6px}
+#fixture-controls label{flex:1;min-width:0;font-weight:500;font-size:14px}
+#fixture-controls output{float:right;font-variant-numeric:tabular-nums;color:#ffd196}
+#fixture-controls input{display:block;width:100%;height:32px;accent-color:#ffab46;touch-action:none;margin:6px 0}
+#workshop #trial{background:#ffbc65;color:#16191d;padding:0 22px;font-weight:650}
+#workshop #trial:hover{background:#ffcf8f}
+#fixture-controls #verdict{font-size:15px;min-height:2.9em;display:grid;align-content:end}
+#workshop button:disabled{opacity:.6;cursor:wait}
+@media(pointer:coarse){#workshop kbd{display:none}#bay-copy button{border:1px solid #f4dfb483}}
+@media(max-width:550px){
+ #workshop #bay-copy{bottom:2.5vh}
+ #workshop .overline{font-size:10px;letter-spacing:.115em}
+ #workshop button{font-size:14px;padding:0 8px}
+ #fixture-controls label{font-size:13px}
+ #fixture-controls output{display:block;float:none;margin-top:3px}
+ #inspection header{font-size:13px}
+ #workshop #trial{padding:0 16px}
+}
+@media(max-height:580px){
+ #workshop #bay-copy{bottom:1.5vh}
+ #bay-copy p{font-size:14px;margin:3px auto}
+ #bay-copy h2{font-size:22px;margin:3px}
+ #inspection header{top:8px;font-size:12px;left:25%;width:50%}
+ #inspection h2{font-size:17px;margin:2px}
+ #inspection .overline{display:none}
+ #fixture-controls{bottom:4px}
+ #fixture-controls .settings{margin:5px 0 0}
+ #fixture-controls input{margin:0}
+ #fixture-controls #verdict{font-size:12px;min-height:0}
+}
+
+#workshop #swap-car{position:fixed;top:20px;right:78px;min-height:44px;background:#101912bb;border:1px solid #ffffff45;backdrop-filter:blur(8px);border-radius:22px;font-size:14px}
+@media(max-width:475px){
+ #workshop #swap-car{top:75px;right:20px;min-height:36px;font-size:12px}
+ #bay-copy p{max-width:370px}
+}
+@media(max-height:460px){
+ #bay-copy .overline{display:none}
+ #bay-copy p{max-width:82%}
+ #workshop #bay-copy{bottom:0}
+}
+
+#dyno{position:absolute;inset:0;background:linear-gradient(#071019e8,transparent 27%,transparent 35%,#081118e3 56%,#070f16 90%)}
+#dyno header{margin:26px auto 0;text-shadow:0 2px 7px #000}
+#dyno h2{margin:6px auto;font:normal clamp(22px,4vh,34px) Georgia,serif}
+#instruments{position:absolute;bottom:max(3vh,12px);left:50%;transform:translateX(-50%);width:min(820px,93%);display:grid;grid-template-columns:1fr 1fr;align-items:end;gap:14px 32px;pointer-events:auto;font-variant-numeric:tabular-nums}
+#instruments .settings{grid-column:2;grid-row:1/3;display:grid;gap:8px;text-align:left;font-size:14px}
+#instruments label{display:block}
+#instruments output{float:right;color:#ffcb83}
+#instruments input{accent-color:#ffaf54;width:100%;height:28px;margin:3px 0 0;display:block;touch-action:none}
+#power-graph{text-align:left;color:#bacad5;font-size:11px}
+#power-graph svg{display:block;width:100%;height:clamp(68px,13vh,122px);margin:5px 0}
+#power-graph div,#metrics{display:flex;justify-content:space-between}
+#metrics{font-size:12px;color:#cbd9df}
+#metrics strong{display:block;color:#ffbe6b;font-size:clamp(16px,2.4vh,21px);margin-bottom:3px}
+#metrics .met{color:#8aeabc}
+#dyno-tip,.dyno-actions{grid-column:1/-1;align-self:center}
+#dyno-tip{margin:0;line-height:1.4;text-wrap:balance}
+#workshop #run-dyno{background:#ffbe70;color:#10151a;font-weight:650;padding:0 18px}
+@media(max-width:720px) and (min-height:581px){
+ #dyno header{margin-top:78px}
+ #instruments{display:block}
+ #instruments .settings{display:flex;gap:14px;margin:16px 0 4px;font-size:13px}
+ #instruments label{flex:1;min-width:0}
+ #instruments output{display:block;float:none;margin-top:3px}
+ #instruments input{height:33px}
+ #metrics{margin-top:10px;font-size:11px}
+ #power-graph svg{height:8vh}
+ #dyno-tip{min-height:40px;font-size:13px;display:grid;align-items:center}
+ #dyno{background:linear-gradient(#071019d9,transparent 27%,#081118e3 53%,#070f16 90%)}
+}
+@media(max-height:580px){
+ #dyno header{margin:12px auto}
+ #dyno .overline{display:none}
+ #instruments{bottom:4px;gap:5px 22px}
+ #instruments .settings{gap:0;font-size:12px}
+ #instruments input{height:22px;margin:0}
+ #metrics,#power-graph{font-size:10px}
+ #metrics strong{font-size:13px}
+ #power-graph svg{height:10vh;margin:0}
+ #dyno-tip{font-size:12px}
+}
+@media(max-width:580px) and (max-height:660px){
+ #dyno header{display:none}
+ #power-graph svg{height:42px}
+ #dyno-tip{min-height:32px}
+ #instruments .settings{margin:6px 0 0}
+}
+
+#workshop[data-screen="pair"]{background:linear-gradient(transparent 46%,#070c13cf 74%,#080b0ff5);text-shadow:0 2px 9px #000b}
+#workshop[data-screen="pair"] #bay-copy{bottom:max(1.5vh,env(safe-area-inset-bottom))}
+#challenges{display:flex;justify-content:center;gap:12px}
+#workshop #challenges button{border:1px solid #ffce9270;border-radius:7px;background:#12171cda;min-height:48px;padding:0 16px}
+#workshop #challenges button:hover{border-color:#ffba5c;background:#332617}
+#workshop[data-screen="pair"] :is(#leave-bay,#fabricate){font-size:14px;margin-top:4px}
+@media(max-width:460px){
+ #workshop[data-screen="pair"] :is(#leave-bay,#fabricate){font-size:12px;padding:0 5px}
+ #workshop kbd{margin-right:3px;padding:3px 5px;font-size:11px}
+}
+@media(pointer:coarse){#workshop[data-screen="pair"] :is(#leave-bay,#fabricate){border:none}}
+@media(max-width:610px){
+ #challenges{gap:7px}
+ #workshop #challenges button{font-size:13px;padding:5px 9px;flex:1;max-width:185px;text-wrap:balance}
+ #workshop #challenges kbd{display:none}
+}
+@media(max-height:580px){
+ #workshop[data-screen="pair"] #bay-copy{bottom:0}
+ #workshop[data-screen="pair"] #bay-copy p{display:none}
+ #workshop #challenges button{min-height:38px;font-size:13px;padding:0 10px}
+ #workshop[data-screen="pair"] #leave-bay{min-height:30px}
+}

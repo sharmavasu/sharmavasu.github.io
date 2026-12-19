@@ -126,7 +126,7 @@ export async function woodland(scene,ground,obstacles,bark,barkN,atlas){
 }
 
 export async function sign(scene,wood,grain,obstacles,ground){
- const {scene:marker}=await loadAsset(gltf,'forest/welcome.glb')
+ const {scene:marker}=await loadAsset(gltf,'forest/welcome.glb?v=40')
  const timber=new T.MeshStandardMaterial({map:wood,normalMap:grain,roughness:.88,color:0xcb9059,side:T.DoubleSide})
  const inlay=new T.MeshStandardMaterial({color:0xffe5af,roughness:.93,emissive:0x82683b,side:T.DoubleSide})
  const iron=new T.MeshStandardMaterial({color:0x574539,metalness:.38,roughness:.67})

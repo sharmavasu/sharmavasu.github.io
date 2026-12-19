@@ -7,6 +7,7 @@ export function conversation(view){
  let timer
  copy.onclick=async e=>{
   if(e.detail)copy.blur()
+  copy.blur()
   let copied=false
   try{
    await navigator.clipboard.writeText(email.textContent)
@@ -30,13 +31,14 @@ export function conversation(view){
  const contact=panel.querySelector('#contact')
  let stage='approach',elapsed=0,metAt=Infinity,leftAt=Infinity
  function show(next){
+  const returning=stage==='contact'&&next==='choice'
   if(panel.contains(document.activeElement))document.activeElement.blur()
   stage=next
   panel.dataset.stage=next
   prompt.hidden=next!=='rise'
   introduction.hidden=next!=='choice'
   contact.hidden=next!=='contact'
-  if(next==='choice')metAt=elapsed
+  if(next==='choice'&&!returning)metAt=elapsed
   if(next==='leaving')leftAt=elapsed
  }
  function next(){
@@ -48,6 +50,7 @@ export function conversation(view){
  panel.querySelector('#details').onclick=()=>show('contact')
  panel.querySelector('#explore').onclick=next
  panel.querySelector('#resume').onclick=next
+ panel.querySelector('#close-contact').onclick=()=>show('choice')
  window.addEventListener('keydown',e=>{
   if(stage==='approach'||stage==='leaving')return
   if(e.metaKey||e.ctrlKey||e.altKey||e.isComposing||['Tab','Control','Alt','Meta','Shift','CapsLock'].includes(e.key))return
@@ -59,7 +62,8 @@ export function conversation(view){
   e.preventDefault()
   e.stopImmediatePropagation()
   if(e.repeat)return
-  if(stage==='choice'&&e.key==='Enter')show('contact')
+  if(stage==='choice'&&e.key.toLowerCase()==='c')show('contact')
+  else if(stage==='contact'&&e.key==='Escape')show('choice')
   else next()
  },true)
  function tick(t){

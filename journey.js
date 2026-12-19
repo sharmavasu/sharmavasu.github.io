@@ -1,19 +1,20 @@
-import {createScenes} from './scenes.js?v=37'
+import {karters} from './karters.js?v=48'
+import {createScenes} from './scenes.js?v=48'
 import {buildHut} from './hut.js?v=35'
-import {firstBend} from './bend.js?v=37'
-import {conversation} from './bagh.js?v=35'
+import {firstBend} from './bend.js?v=48'
+import {conversation} from './bagh.js?v=48'
 import {visibility} from './visibility.js?v=37'
-import {clearing,site,trail,shore,farBank,ground,waterGeometry} from './terrain.js?v=35'
-import {plantForest} from './canopy.js?v=35'
+import {clearing,site,trail,shore,farBank,ground,waterGeometry} from './terrain.js?v=48'
+import {plantForest} from './canopy.js?v=48'
 import {understory} from './understory.js?v=35'
 import {details} from './floor.js?v=35'
-import {atmosphere} from './atmosphere.js?v=35'
-import {controls} from './navigation.js?v=35'
+import {atmosphere} from './atmosphere.js?v=48'
+import {controls} from './navigation.js?v=48'
 import {valley,skyDome,surveys,sunlight} from './valley.js?v=37'
-import {woodland,sign,firAtlas} from './woodland.js?v=37'
+import {woodland,sign,firAtlas} from './woodland.js?v=48'
 import {loadAsset} from './assets.js'
 import {populate} from './grove.js?v=37'
-import {createTiger} from './tiger.js?v=37'
+import {createTiger} from './tiger.js?v=48'
 import * as T from './three.module.js'
 import {Reflector} from './Reflector.js'
 
@@ -251,7 +252,7 @@ grassMat.onBeforeCompile=s=>{
  transformed.x+=position.y*position.y*.19*sin(seconds*1.8+instanceMatrix[3].x*2.+instanceMatrix[3].z);
  `)
 }
-const clumps=batch(tuft,grassMat,46100,false)
+const clumps=batch(tuft,grassMat,51600,false)
 clumps.layers.set(1)
 clumps.userData.range=22
 for(let i=0;i<35500;i++){
@@ -279,6 +280,12 @@ for(let i=0;i<4800;i++){
  if(clearing(x,z))continue
  add(clumps,x,ground(x,z)-.036,z,size,size,size,rand()*6,new T.Color().setHSL(.18+rand()*.09,.52,.21+rand()*.18))
 }
+// Keep grass along the longer walk and around the portal landing.
+for(let i=0;i<5400;i++){
+ const z=-46-rand()*28,x=trail(z)+(i%2?1:-1)*(1.19+rand()*3.9)
+ const size=.1+rand()*.26
+ add(clumps,x,ground(x,z)-.036,z,size,size,size,rand()*6,new T.Color().setHSL(.18+rand()*.09,.52,.21+rand()*.18))
+}
 seed=grassSeed
 understory({clearing,ground,trail,shore,batch,add,breeze})
 let animateGrove=()=>{}
@@ -297,14 +304,16 @@ const story=conversation(renderer.domElement)
 const navigation=controls(renderer.domElement,cam,ground,obstacles)
 const {input,move,resume}=navigation
 const bend=firstBend(cam,navigation,cabin,ground,tiger)
+const workshop=karters({renderer,scene,cam,navigation,jump,previewTrail})
 const cull=visibility(scene,cam,river)
 const draw=atmosphere(renderer,scene,cam,sun,sunlight)
 const clock=new T.Clock()
 let encounter=false,elapsed=0,focus=0,average=.03,movingUntil=0
 function jump(stage){
+ workshop.clear()
  navigation.reset()
  bend.restore('trail')
- tiger.reset(stage!=='leap')
+ tiger.reset()
  encounter=stage!=='forest'
  elapsed=0
  focus=0
@@ -319,13 +328,31 @@ function jump(stage){
  const {intro,leaving}=story.tick(elapsed)
  tiger.update(elapsed,intro,leaving,0,null)
  if(!tiger.onTrail)return
+ if(stage==='garage'){workshop.enter(true);return}
  if(stage==='river')resume(matchMedia('(pointer:coarse)').matches?'Left thumb to walk · Right to look':'W A S D to follow Bagh · Drag to look · Shift to run')
  else{
   const mark=bend.restore(stage)
   tiger.place(mark.x,mark.z,mark.restYaw)
  }
 }
+// The far side of the exit is the actual trail with Bagh waiting.
+let exitMark
+function previewTrail(target,time,dt,first){
+ if(first){
+  const mark=exitMark=bend.restore('downstream')
+  navigation.pause()
+  tiger.place(mark.x,mark.z,mark.restYaw)
+ }
+ elapsed+=dt
+ tiger.update(elapsed,1,1,dt,exitMark)
+ animateTrees(time)
+ animateGrove(time,elapsed)
+ surface.uniforms.seconds.value=breeze.value=time
+ cull(time,renderer.shadowMap.needsUpdate)
+ draw(0,true,target)
+}
 function checkpoint(){
+ if(workshop.inside)return 'garage'
  if(!encounter)return 'forest'
  if(story.stage==='approach')return 'leap'
  if(story.stage!=='leaving')return story.stage
@@ -338,12 +365,17 @@ jump(scenes.initial)
 scenes.track(scenes.initial)
 function frame(){
  const dt=min(.115,clock.getDelta()),time=clock.elapsedTime
+ if(workshop.inside){
+  workshop.tick(dt,time,false)
+  scenes.track('garage')
+  return
+ }
  if(encounter){
   elapsed+=tiger.onTrail?dt:min(dt,.05)
   const {intro,leaving}=story.tick(elapsed)
   const walking=tiger.onTrail
-  const mark=walking?bend.tick(dt):null
-  tiger.update(elapsed,intro,leaving,dt,mark)
+  const mark=walking&&!workshop.crossing?bend.tick(dt):null
+  if(!workshop.crossing)tiger.update(elapsed,intro,leaving,dt,mark)
   if(!walking&&tiger.onTrail)resume(matchMedia('(pointer:coarse)').matches?'Left thumb to walk · Right to look':'W A S D to follow Bagh · Drag to look · Shift to run')
   focus=smoothstep(elapsed,.82,1.31)*(1-.56*smoothstep(intro,0,1))*(1-smoothstep(leaving,0,.88))
  }else{
@@ -351,7 +383,9 @@ function frame(){
   tiger.wait(input.x,input.z)
   if(encounter)tiger.start()
  }
+ const inGarage=workshop.tick(dt,time,bend.state==='beyond'||bend.state==='roam')
  scenes.track(checkpoint())
+ if(inGarage)return
  animateTrees(time)
  animateGrove(time,elapsed)
  surface.uniforms.seconds.value=breeze.value=time

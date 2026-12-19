@@ -43,7 +43,7 @@ def letters(string,width,y):
 
 # A carved ridgeline above two lines of recessed, ivory-filled lettering.
 line=LineString([(-.24,.225),(-.143,.234),(-.105,.263),(-.076,.248),(-.013,.307),(.026,.264),(.056,.278),(.123,.229),(.24,.225)])
-inlay=union_all([letters('Welcome to',1.23,.036),letters('the journey.',1.36,-.184),line.buffer(.005)])
+inlay=union_all([letters('Welcome to',1.23,.036),letters('Vasu’s journey',1.55,-.177),line.buffer(.005)])
 rng=np.random.default_rng(55)
 outline=[]
 for side in [1,-1]:

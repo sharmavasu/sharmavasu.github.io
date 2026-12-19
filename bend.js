@@ -1,7 +1,8 @@
 import * as T from './three.module.js'
 
-import {trail} from './terrain.js?v=35'
-import {createQuiz} from './quiz.js?v=37'
+import {trail} from './terrain.js?v=48'
+import {gate,guard} from './portal.js?v=48'
+import {createQuiz} from './quiz.js?v=48'
 
 const {smoothstep,lerp}=T.MathUtils
 export function firstBend(camera,navigation,{point,open},ground,tiger){
@@ -28,7 +29,7 @@ export function firstBend(camera,navigation,{point,open},ground,tiger){
  const waiting=point(3.14,0,-7.92),outside=point(1.8,1.55,-4.64)
  waiting.restYaw=Math.atan2(outside.x-waiting.x,outside.z-waiting.z)-.52
  waiting.hold=true
- const view=point(1.74,1,-8.36)
+ const view=gate.clone()
  const guide={
   get heading(){return Math.PI+input.yaw},
   lead(goal){
@@ -36,7 +37,7 @@ export function firstBend(camera,navigation,{point,open},ground,tiger){
    // bend and rear path curve in different directions.
    const dx=trail(input.z)-input.x
    const onPath=(1-smoothstep(Math.abs(dx),1.9,4.3))*smoothstep(Math.cos(input.yaw),.56,.87)
-   if(state==='trail'||state==='roam'){
+   if(state==='trail'||state==='roam'||state==='downstream'){
     const ahead=trail(goal.z)
     const correction=T.MathUtils.clamp(ahead-goal.x,-1.37,1.37)
     goal.x+=correction*onPath*(state==='trail'?.66:.86)
@@ -49,7 +50,7 @@ export function firstBend(camera,navigation,{point,open},ground,tiger){
   point(1.8,1.88,-2.93),point(1.8,1.57,-3.84),outside])
  const jamb=point(1.8,1.36,-2.49),rearStep=point(1.8,0,-3.38)
  const exitDuration=5.86
- let returning
+ let farGuide,returning
  function cross(t){
   // Face the closed door, allow time for the latch and hinge, then walk.
   const turn=smoothstep(t,0,1.73),swing=smoothstep(t,2.04,3.32)
@@ -126,6 +127,17 @@ export function firstBend(camera,navigation,{point,open},ground,tiger){
  }
  function restore(next){
   open(0)
+  if(next==='downstream'){
+   // The garage shortcut may have bypassed the entire hut visit.
+   layout()
+   const z=gate.z-1.25
+   camera.position.set(trail(z),ground(trail(z),z)+1.55,z)
+   camera.rotation.set(-.145,-.47,0,'YXZ')
+   show('downstream')
+   resume()
+   farGuide={x:trail(z-3.4)-1.28,z:z-3.4,restYaw:-.19,hold:true}
+   return farGuide
+  }
   if(next==='beyond'){
    layout()
    arrive()
@@ -154,14 +166,28 @@ export function firstBend(camera,navigation,{point,open},ground,tiger){
   duration=reduced?1.3:Math.max(2.1,path.getLength()/1.99+.57)
  }
  function tick(dt){
-  if(state==='beyond'||state==='roam'){
+  if(state==='downstream'){
    move(dt,tiger.position)
+   if(farGuide&&Math.hypot(input.x-trail(gate.z-1.25),input.z-gate.z+1.25)<.12)return farGuide
+   farGuide=null
+   if(Math.hypot(input.x-rearStep.x,input.z-rearStep.z)<.69){
+    backInside()
+    return waiting
+   }
+   return guide
+  }
+  if(state==='beyond'||state==='roam'){
+   // Once Bagh steps off the path the player can walk past at full speed.
+   const guarding=Math.hypot(input.x-gate.x,input.z-gate.z)<6.95
+   move(dt,guarding?null:tiger.position)
    if(Math.hypot(input.x-rearStep.x,input.z-rearStep.z)<.69){
     backInside()
     return waiting
    }
    if(state==='beyond'&&(Math.hypot(input.x-outside.x,input.z-outside.z)<.09||Math.hypot(input.x-rearStep.x,input.z-rearStep.z)<1.25))return waiting
    state='roam'
+   // Leave the centre of the portal clear for the player.
+   if(Math.hypot(input.x-gate.x,input.z-gate.z)<6.95)return guard
    return guide
   }
   if(state==='returning'){

@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>The Journey · Vasu Sharma</title>
-<meta name="description" content="Meet Bagh, follow a Himalayan forest trail and try Vasu Sharma’s five-question quiz.">
+<meta name="description" content="Meet Bagh, follow a Himalayan forest trail, take Vasu Sharma’s quiz and build a buggy with Inspired Karters.">
 <link rel="modulepreload" href="./three.module.js">
 <link rel="preload" href="./forest/bengal.glb?v=8" as="fetch" crossorigin>
 <link rel="preload" href="./forest/rise.webp" as="image" crossorigin>
@@ -25,13 +25,14 @@ footer,#words{bottom:6%;left:50%;transform:translateX(-50%);white-space:nowrap;z
 footer{font-size:13px;letter-spacing:.04em;transition:opacity .8s}
 #veil{inset:0;opacity:0;background:radial-gradient(ellipse,transparent 12%,#250f09aa 60%,#100203 98%)}
 #words{font:italic clamp(27px,3.4vw,48px) Georgia;opacity:0;transition:opacity 1.3s}
-#sound{position:fixed;z-index:3;right:20px;top:20px;border:1px solid #ffffff45;background:#0b151d80;color:white;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;cursor:pointer;backdrop-filter:blur(7px)}
+#sound{position:fixed;z-index:5;right:20px;top:20px;border:1px solid #ffffff45;background:#0b151d80;color:white;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;cursor:pointer;backdrop-filter:blur(7px)}
 button:hover{background:#0b151db5}
 button:focus-visible{outline:2px solid white;outline-offset:3px}
 button[aria-pressed=false] .waves,button[aria-pressed=true] .muted{display:none}
 </style>
-<link rel="stylesheet" href="./bagh.css?v=37">
-<link rel="stylesheet" href="./chapters.css?v=37">
+<link rel="stylesheet" href="./bagh.css?v=48">
+<link rel="stylesheet" href="./chapters.css?v=48">
+<link rel="stylesheet" href="./karters.css?v=48">
 <link rel="license" href="./forest/credits.md">
 <div id="veil"></div>
 <footer></footer>
@@ -64,10 +65,10 @@ button[aria-pressed=false] .waves,button[aria-pressed=true] .muted{display:none}
  <button id="prompt" hidden>Press any key to continue.</button>
  <section id="introduction" aria-label="Bagh" hidden>
   <p>Welcome, my friend. I’m <em>Bagh</em>. If you’re here to find Vasu, I know a shortcut.</p>
-  <p>Press Enter for his contact details, or follow me along the river to the hut. Vasu left a quiz there for you.</p>
+  <p>I can give you his contact details, or you can follow me along the river to the hut. Vasu left a quiz there for you.</p>
   <div class="choices">
-   <button id="details"><kbd>Enter</kbd> Contact Vasu</button>
-   <button id="explore"><kbd>Any other key</kbd> Take the long way</button>
+   <button id="details"><kbd>C</kbd> Contact Vasu</button>
+   <button id="explore"><kbd>Enter</kbd> Continue the journey</button>
   </div>
  </section>
  <section id="contact" aria-labelledby="contact-name" hidden>
@@ -83,6 +84,7 @@ button[aria-pressed=false] .waves,button[aria-pressed=true] .muted{display:none}
   </div>
   <a href="https://de.linkedin.com/in/vasu-sharma-869706123" target="_blank" rel="noreferrer">LinkedIn ↗</a>
   <div class="choices">
+   <button id="close-contact"><kbd>Esc</kbd> Back to Bagh</button>
    <button id="resume"><kbd>Enter</kbd> Continue the journey</button>
   </div>
  </section>
@@ -101,7 +103,84 @@ button[aria-pressed=false] .waves,button[aria-pressed=true] .muted{display:none}
   <div id="answers"></div>
   <p id="feedback"></p>
   <button id="quiz-next" hidden>Next question →</button>
-  <button id="quiz-exit">Continue the journey →</button>
+  <button id="quiz-exit"><kbd>Esc</kbd> Continue the journey</button>
+ </section>
+</div>
+<div id="workshop" hidden>
+ <button id="step-through" hidden><kbd>Enter</kbd> Step through the portal</button>
+ <section id="bay-copy" hidden aria-live="polite">
+  <div class="overline">Bachelor’s in Mechanical Engineering</div>
+  <h2 id="bay-title">Inspired Karters</h2>
+  <p id="bay-text"></p>
+  <button id="swap-car">View Formula Student</button>
+  <div id="challenges" hidden>
+   <button id="choose-brace"><kbd>1</kbd> Fit the buggy brace</button>
+   <button id="choose-dyno"><kbd>2</kbd> Tune the Formula Student car</button>
+  </div>
+  <button id="fabricate"><kbd>Enter</kbd> Profile the tube</button>
+  <button id="leave-bay"><kbd>Esc</kbd> Back to the trail</button>
+ </section>
+ <section id="dyno" aria-label="Formula Student engine tuning" hidden>
+  <header><div class="overline">Inspired Karters &nbsp; · &nbsp; Formula Student</div>
+   <h2>Tune the engine</h2>
+  </header>
+  <div id="instruments">
+   <div id="power-graph">
+    <strong id="dyno-rpm">Power · kW</strong>
+    <svg viewBox="0 0 480 104" preserveAspectRatio="none" role="img" aria-label="Power curve from 4,000 to 12,000 rpm. Dashed line shows the original tune.">
+     <path d="M300 0V104H360V0Z" fill="#79efb521"/>
+     <path d="M0 102H480 M0 73H480 M0 44H480 M120 0V102 M240 0V102 M360 0V102" stroke="#dfefff30"/>
+     <path d="M0 14.4H480" stroke="#81e0af" stroke-dasharray="4 6"/>
+     <path id="baseline" fill="none" stroke="#afbdc7" stroke-dasharray="4 5" stroke-width="2"/>
+     <path id="trace" pathLength="1" fill="none" stroke="#ffb55e" stroke-width="3"/>
+     <line id="sweep" y1="0" y2="102" stroke="#fff" stroke-width="2"/>
+    </svg>
+    <div><span>4,000</span><span>8,000</span><span>12,000 rpm</span></div>
+   </div>
+   <div id="metrics">
+    <div><strong id="kw"></strong>At least 60 kW</div>
+    <div><strong id="peak"></strong>Peak at 9–10k rpm</div>
+    <div><strong id="heat"></strong>Max 98 °C</div>
+   </div>
+   <div class="settings">
+    <label>Fuel trim <output id="fuel-out" for="fuel"></output>
+     <input aria-label="Fuel trim" id="fuel" type="range" min="-6" max="10" value="-4">
+    </label>
+    <label>Ignition <output id="timing-out" for="timing"></output>
+     <input aria-label="Ignition" id="timing" type="range" min="-4" max="10" value="0">
+    </label>
+    <label>Intake length <output id="intake-out" for="intake"></output>
+     <input aria-label="Intake length" id="intake" type="range" min="240" max="400" step="10" value="380">
+    </label>
+   </div>
+   <p id="dyno-tip" role="status"></p>
+   <div class="dyno-actions">
+    <button id="run-dyno">Run dyno</button>
+    <button id="dyno-reset">Reset</button>
+    <button id="back-car"><kbd>Esc</kbd> Back to garage</button>
+   </div>
+  </div>
+ </section>
+ <section id="inspection" hidden aria-label="Fit the side brace">
+  <header>
+   <div class="overline">Inspired Karters · Side brace</div>
+   <h2>Profile the steel tube</h2>
+   <p>Roll cage post &nbsp; Ø 52 mm &nbsp; · &nbsp; 24° from vertical</p>
+  </header>
+  <div id="fixture-controls">
+   <p id="verdict" role="status"></p>
+   <div class="settings">
+    <label>Cutter diameter <output id="size-readout" for="cutter"></output>
+     <input id="cutter" aria-label="Cutter diameter" type="range" min="42" max="82" step="2" value="68">
+    </label>
+    <label>Cut angle <output id="tilt-readout" for="lean"></output>
+     <input id="lean" aria-label="Cut angle" type="range" min="0" max="45" step="1" value="6">
+    </label>
+   </div>
+   <button id="trial">Test fit</button>
+   <button id="reset-cut">Reset</button>
+   <button id="back-bay"><kbd>Esc</kbd> Back to garage</button>
+  </div>
  </section>
 </div>
 <script type="module">
@@ -110,7 +189,7 @@ button[aria-pressed=false] .waves,button[aria-pressed=true] .muted{display:none}
  retry.onclick=()=>location.reload()
  const timer=setTimeout(()=>{retry.hidden=false},30000)
  try{
-  await import('./journey.js?v=37')
+  await import('./journey.js?v=48')
   loading.remove()
  }catch(error){
   console.error(error)
