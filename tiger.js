@@ -340,5 +340,5 @@ export async function createTiger(scene,cam,ground,obstacles){
   body.rotation.set(0,yaw,0,'YXZ')
   leadTrail=companion(body,ground,obstacles)
  }
- return {start,update,wait,shade,reset,place,get position(){return body.position},get onTrail(){return onTrail}}
+ return {start,update,wait,shade,reset,place,get position(){return body.position},get heading(){return body.rotation.y},get onTrail(){return onTrail}}
 }

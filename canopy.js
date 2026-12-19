@@ -216,7 +216,7 @@ export function plantForest({clearing,shadeRoots,trail,atlas,scene,bark,barkN,br
   const matrix=new T.Matrix4().makeRotationY(a).scale(new V(w,h/12,w))
   const color=new T.Color().setHSL(.18+rand()*.19,.055+rand()*.17,.53+rand()*.26)
   if(clearing(x,z,1.6)||(z< -29&&z> -36&&Math.abs(x-trail(z))<3.6))return
-  if(z< -51&&z> -76&&Math.abs(x-trail(z))<3.3)return
+  if(z< -51&&z> -86&&Math.abs(x-trail(z))<3.3)return
   shadeRoots(x,z,w)
   const bury=near?.17:Math.max(.27,.48*w)+.78*T.MathUtils.smoothstep(Math.abs(z),36,63)
   const base=Math.min(ground(x,z),ground(x+.18*w,z),ground(x-.18*w,z),ground(x,z-.27*w),ground(x,z+.27*w))
@@ -261,6 +261,11 @@ export function plantForest({clearing,shadeRoots,trail,atlas,scene,bark,barkN,br
   const z=-59-rand()*25
   plant(trail(z)-7.8-rand()*12,z,6+rand()*13,false)
  }
+ // Shelter the path beyond the kite flight while keeping the river in view.
+ for(const [z,offset,h] of [
+  [-76.2,-5.1,12],[-77.8,5.2,13],[-80,-4.8,8],[-82,6.7,11],[-85,-4.2,12],
+  [-86.7,-1.9,10],[-87.8,2.7,9],[-89,1,13],[-90,-5,16],[-91,4,15]
+ ])plant(trail(z)+offset,z,h,false)
  for(const [index,trees] of groups){
   const [wood,sprays,tips,sprigs]=buildTree(index,index<6)
   for(const [geo,material] of [[wood,trunk],[sprays,canopy],[tips,newGrowth],[sprigs,detail]]){

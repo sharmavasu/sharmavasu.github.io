@@ -50,3 +50,8 @@ The ambient loop uses a filtered, crossfaded recording of [Birdsong mild sunny d
 
 Three.js r170, GLTFLoader, BufferGeometryUtils and Reflector are used under the [MIT license](../three-LICENSE.txt).
 The meshoptimizer decoder is distributed under its [MIT license](../meshopt-LICENSE.md).
+
+## Freiburg
+`freiburg.webp` is an illustrative landscape generated with the built-in OpenAI image generation tool. It does not depict the thesis test site. Prompt used for the background:
+
+Wide 16:9 cinematic photoreal landscape photograph for the background of a kite flying game. Looking slightly upward from a sunny grassy hilltop meadow above Freiburg im Breisgau in southwest Germany. Top 72 percent of the entire frame must be uninterrupted expansive deep clear blue sky, subtly graduated to pale blue at horizon with sparse thin cirrus wisps and a few gorgeous sunlit summer cumulus clouds around the edges, open rich blue central sky. In the bottom quarter only, layers of rolling, densely forested dark green Black Forest hills at right and a glimpse across Freiburg's sunlit old town in the valley, with red tile rooftops clustered around the single delicate Gothic spire of Freiburg Minster slightly left of centre, receding atmospheric haze and distant Vosges beyond. At very bottom edge, close, textured long green grasses and scattered tiny white daisies and golden wildflowers glistening in slanting warm late afternoon light coming from out of frame left. Bright, natural, beautifully detailed but realistic colors, high quality travel photography shot on full frame DSLR. No people, no aircraft or kites, no white contrails, no wind turbines, no text, no graphics, no watermarks. Very low horizon, vast sky.

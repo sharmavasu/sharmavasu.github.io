@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>The Journey · Vasu Sharma</title>
-<meta name="description" content="Meet Bagh, follow a Himalayan forest trail, take Vasu Sharma’s quiz and build a buggy with Inspired Karters.">
+<meta name="description" content="Meet Bagh, follow a Himalayan forest trail, take Vasu Sharma’s quiz, build cars with Inspired Karters and fly a power kite over Freiburg.">
 <link rel="modulepreload" href="./three.module.js">
 <link rel="preload" href="./forest/bengal.glb?v=8" as="fetch" crossorigin>
 <link rel="preload" href="./forest/rise.webp" as="image" crossorigin>
@@ -33,6 +33,7 @@ button[aria-pressed=false] .waves,button[aria-pressed=true] .muted{display:none}
 <link rel="stylesheet" href="./bagh.css?v=48">
 <link rel="stylesheet" href="./chapters.css?v=48">
 <link rel="stylesheet" href="./karters.css?v=48">
+<link rel="stylesheet" href="./freiburg.css?v=50">
 <link rel="license" href="./forest/credits.md">
 <div id="veil"></div>
 <footer></footer>
@@ -183,13 +184,53 @@ button[aria-pressed=false] .waves,button[aria-pressed=true] .muted{display:none}
   </div>
  </section>
 </div>
+<div id="freiburg" hidden>
+ <section id="wind-story" aria-label="Bagh’s story" hidden>
+  <p>“Feel that breeze? It took Vasu all the way to Freiburg on his first trip to Germany.</p>
+  <p>For his bachelor’s thesis, he studied <em>airborne wind energy</em>. Can you fly a kite in a figure eight and get the generator turning?”</p>
+  <div class="choices">
+   <button id="launch"><kbd>Enter</kbd> Fly the kite</button>
+   <button id="skip-flight"><kbd>Esc</kbd> Keep exploring</button>
+  </div>
+ </section>
+ <svg id="course" hidden aria-hidden="true">
+   <defs><mask id="wing-gap"><rect width="100%" height="100%" fill="white"/><ellipse id="wing-shadow" fill="black"/></mask></defs>
+   <g mask="url(#wing-gap)"><path id="guide"/><path id="flown" pathLength="1"/></g>
+   <g id="wind-gate"><circle r="14"/><path d="M-4 -6 L3 0 L-4 6"/></g>
+  </svg>
+ <section id="flight" aria-label="Airborne wind energy" hidden>
+  <header><div>Freiburg, Germany</div><h2>Airborne wind energy</h2></header>
+  <div id="telemetry">
+   <div class="unit-label">Simulated power</div>
+   <div id="watts"><span id="kite-kw">0.0</span> kW</div>
+   <div id="wind-meter"><i></i></div>
+   <div id="energy">0.00 Wh generated</div>
+  </div>
+  <div id="guidance">
+   <div class="unit-label" id="gate-count">0 / 24</div>
+   <div id="steer">Fly through the gold rings</div>
+   <div id="controls-hint">Drag or use the arrow keys</div>
+  </div>
+  <button id="land"><kbd>Esc</kbd> Back to Bagh</button>
+ </section>
+ <section id="wind-result" aria-live="polite" hidden>
+  <div class="unit-label">Freiburg, Germany · Bachelor’s thesis</div>
+  <h2 id="harvest"></h2>
+  <p id="high-point"></p>
+  <div class="choices">
+   <button id="fly-again"><kbd>R</kbd> Fly again</button>
+   <button id="rejoin"><kbd>Enter</kbd> Continue the journey</button>
+   <button id="wind-back"><kbd>Esc</kbd> Back to Bagh</button>
+  </div>
+ </section>
+</div>
 <script type="module">
  const loading=document.querySelector('#loading')
  const retry=loading.querySelector('#retry')
  retry.onclick=()=>location.reload()
  const timer=setTimeout(()=>{retry.hidden=false},30000)
  try{
-  await import('./journey.js?v=48')
+  await import('./journey.js?v=50')
   loading.remove()
  }catch(error){
   console.error(error)

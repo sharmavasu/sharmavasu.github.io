@@ -1,20 +1,21 @@
+import {freiburg} from './freiburg.js?v=50'
 import {karters} from './karters.js?v=48'
-import {createScenes} from './scenes.js?v=48'
+import {createScenes} from './scenes.js?v=49'
 import {buildHut} from './hut.js?v=35'
 import {firstBend} from './bend.js?v=48'
 import {conversation} from './bagh.js?v=48'
 import {visibility} from './visibility.js?v=37'
 import {clearing,site,trail,shore,farBank,ground,waterGeometry} from './terrain.js?v=48'
-import {plantForest} from './canopy.js?v=48'
+import {plantForest} from './canopy.js?v=50'
 import {understory} from './understory.js?v=35'
 import {details} from './floor.js?v=35'
 import {atmosphere} from './atmosphere.js?v=48'
-import {controls} from './navigation.js?v=48'
+import {controls} from './navigation.js?v=50'
 import {valley,skyDome,surveys,sunlight} from './valley.js?v=37'
 import {woodland,sign,firAtlas} from './woodland.js?v=48'
 import {loadAsset} from './assets.js'
 import {populate} from './grove.js?v=37'
-import {createTiger} from './tiger.js?v=48'
+import {createTiger} from './tiger.js?v=49'
 import * as T from './three.module.js'
 import {Reflector} from './Reflector.js'
 
@@ -252,7 +253,7 @@ grassMat.onBeforeCompile=s=>{
  transformed.x+=position.y*position.y*.19*sin(seconds*1.8+instanceMatrix[3].x*2.+instanceMatrix[3].z);
  `)
 }
-const clumps=batch(tuft,grassMat,51600,false)
+const clumps=batch(tuft,grassMat,54000,false)
 clumps.layers.set(1)
 clumps.userData.range=22
 for(let i=0;i<35500;i++){
@@ -281,8 +282,8 @@ for(let i=0;i<4800;i++){
  add(clumps,x,ground(x,z)-.036,z,size,size,size,rand()*6,new T.Color().setHSL(.18+rand()*.09,.52,.21+rand()*.18))
 }
 // Keep grass along the longer walk and around the portal landing.
-for(let i=0;i<5400;i++){
- const z=-46-rand()*28,x=trail(z)+(i%2?1:-1)*(1.19+rand()*3.9)
+for(let i=0;i<7700;i++){
+ const z=-46-rand()*39,x=trail(z)+(i%2?1:-1)*(1.19+rand()*3.9)
  const size=.1+rand()*.26
  add(clumps,x,ground(x,z)-.036,z,size,size,size,rand()*6,new T.Color().setHSL(.18+rand()*.09,.52,.21+rand()*.18))
 }
@@ -305,11 +306,13 @@ const navigation=controls(renderer.domElement,cam,ground,obstacles)
 const {input,move,resume}=navigation
 const bend=firstBend(cam,navigation,cabin,ground,tiger)
 const workshop=karters({renderer,scene,cam,navigation,jump,previewTrail})
+const wind=freiburg({renderer,cam,navigation,tiger})
 const cull=visibility(scene,cam,river)
 const draw=atmosphere(renderer,scene,cam,sun,sunlight)
 const clock=new T.Clock()
 let encounter=false,elapsed=0,focus=0,average=.03,movingUntil=0
 function jump(stage){
+ wind.clear()
  workshop.clear()
  navigation.reset()
  bend.restore('trail')
@@ -329,6 +332,11 @@ function jump(stage){
  tiger.update(elapsed,intro,leaving,0,null)
  if(!tiger.onTrail)return
  if(stage==='garage'){workshop.enter(true);return}
+ if(stage==='freiburg'){
+  bend.restore('downstream')
+  wind.meet(true)
+  return
+ }
  if(stage==='river')resume(matchMedia('(pointer:coarse)').matches?'Left thumb to walk · Right to look':'W A S D to follow Bagh · Drag to look · Shift to run')
  else{
   const mark=bend.restore(stage)
@@ -352,6 +360,7 @@ function previewTrail(target,time,dt,first){
  draw(0,true,target)
 }
 function checkpoint(){
+ if(wind.active())return 'freiburg'
  if(workshop.inside)return 'garage'
  if(!encounter)return 'forest'
  if(story.stage==='approach')return 'leap'
@@ -365,6 +374,10 @@ jump(scenes.initial)
 scenes.track(scenes.initial)
 function frame(){
  const dt=min(.115,clock.getDelta()),time=clock.elapsedTime
+ if(wind.airborne()){
+  wind.drawFlight(dt,time)
+  return
+ }
  if(workshop.inside){
   workshop.tick(dt,time,false)
   scenes.track('garage')
@@ -374,7 +387,8 @@ function frame(){
   elapsed+=tiger.onTrail?dt:min(dt,.05)
   const {intro,leaving}=story.tick(elapsed)
   const walking=tiger.onTrail
-  const mark=walking&&!workshop.crossing?bend.tick(dt):null
+  let mark=walking&&!workshop.crossing&&!wind.active()?bend.tick(dt):null
+  if(walking&&bend.state==='downstream')mark=wind.guide(dt,mark)
   if(!workshop.crossing)tiger.update(elapsed,intro,leaving,dt,mark)
   if(!walking&&tiger.onTrail)resume(matchMedia('(pointer:coarse)').matches?'Left thumb to walk · Right to look':'W A S D to follow Bagh · Drag to look · Shift to run')
   focus=smoothstep(elapsed,.82,1.31)*(1-.56*smoothstep(intro,0,1))*(1-smoothstep(leaving,0,.88))
