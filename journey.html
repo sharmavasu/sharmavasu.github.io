@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Journey · Vasu Sharma</title>
+<style>
+body{margin:0;background:#0c110e;color:white;overflow:hidden;touch-action:none;font:14px system-ui;user-select:none}
+canvas{display:block}
+footer,#veil,#words,body:after{position:fixed;pointer-events:none}
+body:after{content:"";inset:0;background:radial-gradient(ellipse at 52% 43%,transparent 55%,#07151326)}
+footer,#words{bottom:6%;left:50%;transform:translateX(-50%);white-space:nowrap;z-index:2;text-shadow:0 1px 5px #000,0 1px 16px #000}
+footer{font-size:13px;letter-spacing:.04em;transition:opacity .8s}
+#veil{inset:0;opacity:0;background:radial-gradient(ellipse,transparent 12%,#250f09aa 60%,#100203 98%)}
+#words{font:italic clamp(27px,3.4vw,48px) Georgia;opacity:0;transition:opacity 1.3s}
+#sound{position:fixed;z-index:3;right:20px;top:20px;border:1px solid #ffffff45;background:#0b151d80;color:white;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;cursor:pointer;backdrop-filter:blur(7px)}
+button:hover{background:#0b151db5}
+button:focus-visible{outline:2px solid white;outline-offset:3px}
+button[aria-pressed=false] .waves,button[aria-pressed=true] .muted{display:none}
+</style>
+<link rel="stylesheet" href="./bagh.css?v=35">
+<link rel="stylesheet" href="./chapters.css?v=35">
+<link rel="license" href="./forest/credits.md">
+<div id="veil"></div>
+<footer>Loading the forest…</footer>
+<button id="sound" aria-label="Sound off" aria-pressed="false">
+ <svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M3 9h4l5-4.5v15L7 15H3z"/>
+  <path class="waves" d="M15.7 8.5a5 5 0 0 1 0 7M18.6 5.5a9.2 9.2 0 0 1 0 13"/>
+  <path class="muted" d="m16.5 9.5 5 5m0-5-5 5"/>
+ </svg>
+</button>
+<nav id="scene-nav" aria-label="Journey scenes" hidden>
+ <button id="previous" title="Previous scene (Backspace)" aria-label="Previous scene" hidden>
+  <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l-6 6 6 6M3 11h11a6 6 0 0 1 6 6v2"/></svg>
+ </button>
+ <button id="scenes" aria-expanded="false" aria-controls="scene-menu">Scenes ⌄</button>
+ <div id="scene-menu" hidden></div>
+</nav>
+<div id="words">“Rise my friend.”</div>
+<div id="story" aria-live="polite">
+ <button id="prompt" hidden>Press any key to continue.</button>
+ <section id="introduction" aria-label="Bagh" hidden>
+  <p>Welcome, my friend. I’m <em>Bagh</em>. If you’re here to find Vasu, I know a shortcut.</p>
+  <p>Press Enter for his contact details, or follow me along the river to the hut. Vasu left a quiz there for you.</p>
+  <div class="choices">
+   <button id="details"><kbd>Enter</kbd> Contact Vasu</button>
+   <button id="explore"><kbd>Any other key</kbd> Take the long way</button>
+  </div>
+ </section>
+ <section id="contact" aria-labelledby="contact-name" hidden>
+  <h2 id="contact-name">Vasu Sharma</h2>
+  <div class="address">
+   <a id="email" href="mailto:sharmavazu@gmail.com">sharmavazu@gmail.com</a>
+   <button id="copy-email" aria-label="Copy email address" title="Copy email address">
+    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" aria-hidden="true">
+     <rect x="8" y="8" width="13" height="13" rx="2.5"/><path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v9a1 1 0 0 0 1 1h1"/>
+    </svg>
+    <span>Copy</span>
+   </button>
+  </div>
+  <a href="https://de.linkedin.com/in/vasu-sharma-869706123" target="_blank" rel="noreferrer">LinkedIn ↗</a>
+  <button id="resume"><kbd>Enter</kbd> Continue the journey →</button>
+ </section>
+</div>
+<div id="chapter" aria-live="polite" hidden>
+ <section id="invitation" aria-label="The mountain hut" hidden>
+  <p>“Vasu grew up in these mountains. His curiosity won him many a quiz. How would you fare in a round of five?”</p>
+  <button id="enter-hut"><kbd>Enter</kbd> if you want to know more</button>
+  <button id="keep-walking">Keep exploring</button>
+ </section>
+ <section id="quiz" aria-label="Vasu’s quiz" hidden>
+  <div id="round"></div>
+  <h2 id="question"></h2>
+  <div id="answers"></div>
+  <p id="feedback"></p>
+  <a id="reference" target="_blank" rel="noopener noreferrer" hidden>Source ↗</a>
+  <button id="quiz-next" hidden>Next question →</button>
+  <button id="quiz-exit">Open the back door →</button>
+ </section>
+</div>
+<script type=module>import("./journey.js?v=35").catch(error=>{console.error(error);document.querySelector("footer").textContent="Could not load the forest. Refresh to retry."})</script>
+</html>

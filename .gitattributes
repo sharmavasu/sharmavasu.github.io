@@ -1,0 +1,4 @@
+forest/*.bin binary
+forest/*.dem binary
+forest/*.relief binary
+forest/*.glb binary
