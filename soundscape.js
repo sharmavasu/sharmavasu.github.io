@@ -1,7 +1,8 @@
+import {winterScore} from './canada-score.js'
 import {loadAsset} from './assets.js'
 
 const button=document.querySelector('#sound')
-let context,master,roar,forest,enabled=false,indoors=false
+let context,master,roar,forest,enabled=false,indoors=false,wintering=false
 const audioLoader={async loadAsync(url){
  const response=await fetch(url)
  if(!response.ok)throw new Error('Audio request failed')
@@ -31,7 +32,7 @@ function start(){
   birds.buffer=buffer
   birds.loop=true
   forest=level
-  level.gain.value=indoors?0:.064*(1-underwater)
+  level.gain.value=indoors||wintering?0:.064*(1-underwater)
   birds.connect(level).connect(master)
   birds.start()
  }).catch(e=>console.warn('Birdsong unavailable',e))
@@ -308,4 +309,21 @@ export function chime(frequency){
   voice.start(t);voice.stop(t+tail)
   voice.onended=()=>level.disconnect()
  }
+}
+
+let winter
+// Canada silences the birds without starting the lake's underwater tone.
+export function winterAmbience(active){
+ if(wintering===active)return
+ wintering=active
+ if(forest)forest.gain.setTargetAtTime(active||indoors?0:.064*(1-underwater),context.currentTime,.16)
+}
+export function winterMusic(fear,hush,calm,cue){
+ if(!enabled||!context||document.hidden||fear==null){
+  winter?.close()
+  winter=null
+  return
+ }
+ winter??=winterScore(context,master,()=>roar)
+ winter.update(fear,hush,calm,cue)
 }

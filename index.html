@@ -7,18 +7,18 @@
 <meta name="description" content="Meet Bagh, follow a Himalayan forest trail, take Vasu Sharma’s quiz, build cars with Inspired Karters, fly a power kite over Freiburg, launch a spacecraft with magnetic fields, and explore Aachen with Bagh.">
 <link rel="preload" href="./forest/optimized/opening.pack.gz" as="fetch" crossorigin>
 <link rel="modulepreload" href="./assets.js?v=2">
-<link rel="modulepreload" href="./forest-assets.js?v=4c14d319c336">
+<link rel="modulepreload" href="./forest-assets.js?v=d2cec9da0a81">
 <script>
  const localPreview=['127.0.0.1','localhost','[::1]'].includes(location.hostname)
  const useSource=localPreview&&!new URLSearchParams(location.search).has('bundle')
- const gameModule=useSource?'./journey.js?v=69':'./game.bundle.js?v=4c14d319c336'
+ const gameModule=useSource?'./journey.js?v=69':'./game.bundle.js?v=d2cec9da0a81'
  const gameLink=document.createElement('link')
  gameLink.rel='modulepreload'
  gameLink.href=gameModule
  document.head.append(gameLink)
  const packLoader=import('./opening.js')
  let opening=packLoader.then(({fetchPack})=>fetchPack('opening')).catch(()=>new Map())
- const forestAssets=import('./forest-assets.js?v=4c14d319c336')
+ const forestAssets=import('./forest-assets.js?v=d2cec9da0a81')
  forestAssets.catch(()=>{}) // The loading screen handles import failures.
 </script>
 <style>
@@ -82,9 +82,53 @@ button[aria-pressed=false] .waves,button[aria-pressed=true] .muted{display:none}
 <link rel="stylesheet" href="./narration.css?v=66">
 <link rel="stylesheet" href="./lake.css?v=69">
 <link rel="stylesheet" href="./robotics.css?v=1">
+<link rel="stylesheet" href="./canada.css">
 <link rel="license" href="./forest/credits.md">
 <div id="veil"></div>
 <footer></footer>
+<div hidden id="whiteout"></div>
+<div hidden id="dread"></div>
+<button hidden id="turn-back"><kbd>Esc</kbd> Return to Bagh</button>
+<section hidden id="canada" aria-label="Canada">
+ <div hidden id="den-door">
+  <p>Bagh won’t go any farther. The last set of tracks leads in.</p>
+  <button data-go><kbd>Enter</kbd> Enter the cave</button>
+  <button data-back><kbd>Esc</kbd> Return to Aachen</button>
+ </div>
+ <div hidden id="offer-light">
+  <p>He’s shielding his eyes from your lantern.</p>
+  <button data-go><kbd>Enter</kbd> Lower the lantern</button>
+  <button data-back><kbd>Esc</kbd> Retreat to Bagh</button>
+ </div>
+ <div hidden id="follow-yeti">
+  <p>He steps aside and waits for you.</p>
+  <button data-go><kbd>Enter</kbd> Follow him deeper</button>
+  <button data-back><kbd>Esc</kbd> Return to Bagh</button>
+ </div>
+ <div hidden id="machine">
+  <small id="lesson-step"></small>
+  <h2 id="appliance" aria-live="polite"></h2>
+  <div id="blender">
+   <button id="decrease">− Hydrogen</button>
+   <span><i id="safe-band"></i><input type="range" id="dial" aria-label="Hydrogen level" min="0" max="8" step="1"></span>
+   <button id="increase">+ Hydrogen</button>
+  </div>
+  <p id="advice" role="status"></p>
+  <button data-go><kbd>Enter</kbd> Teach this setting</button>
+  <button data-back><kbd>Esc</kbd> Return to Bagh</button>
+ </div>
+ <div hidden id="demonstration">
+  <small>The yeti’s turn</small>
+  <h2 id="recalled" aria-live="polite"></h2>
+  <div id="memory"><i id="remembered"></i></div>
+  <button data-back><kbd>Esc</kbd> Return to Bagh</button>
+ </div>
+ <div hidden id="den-finish">
+  <p>The cave is warm. You’ve made a friend.</p>
+  <button data-go><kbd>Enter</kbd> Walk the trail again</button>
+  <button data-back><kbd>Esc</kbd> Return to Aachen</button>
+ </div>
+</section>
 <div id="loading">
  <div id="arrival">
   <div>
@@ -328,13 +372,17 @@ button[aria-pressed=false] .waves,button[aria-pressed=true] .muted{display:none}
  <div id="lab-door" hidden>
   <p>“Two arms, one lantern. Think you can get them to work together?”</p>
   <button id="enter-lab"><kbd>Enter</kbd> Try the robots</button>
+  <button id="skip-lab"><kbd>C</kbd> Continue the journey</button>
   <button id="walk-square"><kbd>Esc</kbd> Explore the square</button>
  </div>
  <div id="town-end" hidden>
-  <button id="wander"><kbd>Enter</kbd> Explore Aachen</button>
+  <button id="north"><kbd>Enter</kbd> Continue the journey</button>
+  <button id="wander"><kbd>Esc</kbd> Explore Aachen</button>
   <button id="repeat-lab"><kbd>R</kbd> Try again</button>
  </div>
- <div id="lab-hint" hidden><button id="reopen-lab"><kbd>Enter</kbd> Robotics lab</button></div>
+ <div id="lab-hint" hidden><button id="reopen-lab"><kbd>Enter</kbd> Robotics Lab</button>
+  <button id="north-hint"><kbd>C</kbd> Continue the journey</button>
+ </div>
 </section>
 <section id="drive" aria-label="Advanced motor control" hidden>
  <header>

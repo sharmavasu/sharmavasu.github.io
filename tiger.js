@@ -170,6 +170,18 @@ export async function createTiger(scene,cam,ground,obstacles){
   bone('Tail').rotation.x=.19*gait
   bone('Tail').rotation.y=-.26*turn
   bone('TailMid').rotation.y=.11*sin(1.8*t)-.14*turn
+  if(mark?.fear){
+   const fear=mark.fear,flinch=mark.flinch||0
+   chest.position.y-=.069*fear+.048*flinch
+   neck.position.y-=.095*fear
+   neck.position.z-=.09*flinch
+   head.rotation.x-=.22*fear+.12*flinch
+   head.rotation.y+=fear*(.26*sin(t*3.3)+.022*sin(t*21))
+   bone('EarR').rotation.z+=.85*fear
+   bone('EarL').rotation.z-=.85*fear
+   bone('Tail').rotation.x+=.36*fear
+   bone('TailEnd').rotation.z+=.41*fear*sin(t*8)
+  }
   for(const limb of limbs){
    const {blade,sign}=limb
    const [fore,rear]=feet[sign<0?0:1]

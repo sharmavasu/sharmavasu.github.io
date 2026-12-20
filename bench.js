@@ -103,7 +103,7 @@ function gripper(scene,side,F){
   hand.position.set(x+dx,y+dy,0)
  }
 }
-function lantern(scene,F){
+export function lantern(scene,F=finishes()){
  const {copper,brass,black}=F
  const base=kit(scene),glass=kit(subgroup(scene)),cap=kit(subgroup(scene))
  turned(base,brass,[[0,.003],[.147,.003],[.148,.022],[.135,.026],[.13,.039],[.142,.047],[.14,.052],[.12,.092],[.094,.108],[.11,.122],[.115,.135],[0,.135]])

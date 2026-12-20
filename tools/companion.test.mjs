@@ -57,3 +57,17 @@ test('Bagh watches with his head and never rotates in place',()=>{
   assert.ok(Math.abs(heading-body.rotation.y)<=distance*1.55+1e-6)
  }
 })
+
+test('Bagh backs away from danger while keeping his head towards the cave',()=>{
+ const {body,player,step}=setup()
+ body.rotation.y=Math.PI
+ const mark=body.position.clone(),start=body.position.z
+ mark.hold=true
+ mark.retreat=1.22
+ for(let i=0;i<60;i++){
+  if(i===24)mark.retreat=0
+  step(1/30,player,mark)
+  assert.ok(Math.abs(body.rotation.y-Math.PI)<.001)
+ }
+ assert.ok(body.position.z>start+.7&&body.position.z<start+1.3)
+})

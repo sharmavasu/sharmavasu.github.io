@@ -1,4 +1,5 @@
 import {aachen} from './aachen.js?v=69'
+import {canada} from './canada.js'
 import {lakeChapter} from './lake.js?v=69'
 import {lakeside} from './lakeside.js?v=69'
 import {preloadAudio,nearbyBagh} from './soundscape.js?v=69'
@@ -47,8 +48,8 @@ function rand(){seed=seed*16807%2147483647;return seed/2147483647}
 const loader=new T.TextureLoader()
 // Construct every collision site and the entire encounter before play.
 const obstacles=[]
-let city
-const walkHeight=(x,z)=>city?.active?city.height(x,z):ground(x,z)
+let city,north
+const walkHeight=(x,z)=>north?.active?north.height(x,z):city?.active?city.height(x,z):ground(x,z)
 async function texture(file){
  const level=file==='study.png'?quality:'compact'
  const t=await loadAsset(loader,materialPath(file,level))
@@ -356,7 +357,8 @@ const {input,move,resume}=navigation
 const bend=firstBend(cam,navigation,cabin,ground,tiger,narrator)
 const workshop=karters({renderer,scene,cam,navigation,jump,previewTrail,narrator,leadOut:bend.leadOut,passBy:bend.passBy})
 const wind=freiburg({renderer,backdrop,cam,navigation,tiger,narrator,leadOut:bend.leadOut})
-city=aachen({renderer,scene,cam,navigation,tiger,narrator,ground,quality,rock,rockN,stone,stoneN,wood,woodN,tree:woodlandTrees?.[2],shrubs:groups[1]})
+north=canada({renderer,cam,navigation,tiger,narrator,scene,jump,leaveTown:()=>city.clear(),textures:{bark,barkN,branch,atlas,rock,rockN,stoneN}})
+city=aachen({renderer,scene,cam,navigation,tiger,narrator,ground,north,quality,rock,rockN,stone,stoneN,wood,woodN,tree:woodlandTrees?.[2],shrubs:groups[1]})
 const lake=lakeChapter({renderer,cam,navigation,tiger,narrator,onWalk:city.start})
 const updateMeadow=meadow(scene)
 const cull=visibility(scene,cam,river)
@@ -364,6 +366,7 @@ const draw=atmosphere(renderer,scene,cam,sun,sunlight)
 const clock=new T.Clock()
 let encounter=false,elapsed=0,focus=0,average=.03,movingUntil=0
 function jump(stage){
+ north.clear()
  city.clear()
  lake.clear()
  narrator.reset()
@@ -386,6 +389,7 @@ function jump(stage){
  const {intro,leaving}=story.tick(elapsed)
  tiger.update(elapsed,intro,leaving,0,null)
  if(!tiger.onTrail)return
+ if(stage==='canada'){north.start();return}
  if(stage==='garage'){workshop.enter(true);return}
  if(['lake','motor','aachen'].includes(stage)){
   city.warm()
@@ -425,6 +429,7 @@ function previewTrail(target,time,dt,first){
  draw(0,true,target)
 }
 function checkpoint(){
+ if(north.active)return 'canada'
  if(city.active)return 'aachen'
  if(lake.active)return lake.inSpace?'motor':'lake'
  if(wind.active())return 'freiburg'
@@ -442,6 +447,12 @@ scenes.track(scenes.initial)
 function frame(){
  const dt=min(.115,clock.getDelta()),time=clock.elapsedTime
  narrator.tick(dt)
+ if(north.active){
+  elapsed+=dt
+  north.tick(dt,elapsed,draw,city)
+  scenes.track('canada')
+  return
+ }
  updateMeadow(time,cam.position,!city.active&&!lake.active&&!workshop.inside&&!wind.airborne()&&bend.state==='downstream')
  if(city.inside){
   city.draw(dt,time)

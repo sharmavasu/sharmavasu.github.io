@@ -22,7 +22,7 @@ class Surface{
   return geo
  }
 }
-function buildTree(seed,close){
+export function buildTree(seed,close){
  let state=seed*1273+49
  const rand=()=>{state=state*16807%2147483647;return state/2147483647}
  const wood=new Surface(),needles=new Surface(),tips=new Surface(),sprigs=new Surface()

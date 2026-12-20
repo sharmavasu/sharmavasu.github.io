@@ -23,7 +23,7 @@ function footPlanner(ground,sign,front){
    previous=u
    ready=true
   }
-  const pace=speed+.48*abs(omega)
+  const pace=abs(speed)+.48*abs(omega)
   const crossing=Math.floor(u-stance)>Math.floor(previous-stance)
   const reach=hypot(foot.x-x0,foot.z-z0)
   // Take a shorter recovery step when a sharp turn shifts a hip sideways.
@@ -115,9 +115,11 @@ export function companion(body,ground,obstacles){
   const error=move?angle(atan2(ax,az)-body.rotation.y):0
   const oldX=pos.x,oldZ=pos.z
   const cruise=Math.min(scripted?2.66:7.9,Math.sqrt(11.6*gap),(scripted?1.65:2.65)*gap)
-  const desired=move?lerp(cruise,1.11,smoothstep(abs(error),.21,1.22)):0
+  const desired=mark?.retreat?-mark.retreat:move?lerp(cruise,1.11,smoothstep(abs(error),.21,1.22)):0
   speed+=clamp(desired-speed,-6.4*dt,(gap>6?7.2:4.65)*dt)
-  const rate=Math.min(speed*1.54,speed>2?1.62:1.93)
+  // Retreat steps run backwards along the current heading. A negative turn
+  // limit would invert the clamp and swivel the hips on every paw contact.
+  const rate=clamp(speed*1.54,0,speed>2?1.62:1.93)
   omega=clamp(damp(omega,3.2*error,7.5,dt),-rate,rate)
   body.rotation.order='YXZ'
   const yaw=body.rotation.y+.5*dt*omega,fx=sin(yaw),fz=cos(yaw)
@@ -128,7 +130,7 @@ export function companion(body,ground,obstacles){
    if(d>.001&&d<r){pos.x=x+(pos.x-x)*r/d;pos.z=z+(pos.z-z)*r/d}
   }
   const travel=hypot(oldX-pos.x,oldZ-pos.z)
-  const arc=Math.min(1,travel/Math.max(.00001,dt*speed))
+  const arc=Math.min(1,travel/Math.max(.00001,dt*abs(speed)))
   body.rotation.y+=omega*arc*dt
   const velocity=travel/Math.max(.0001,dt)
   const pace=velocity+.48*abs(omega)
@@ -146,7 +148,7 @@ export function companion(body,ground,obstacles){
   body.rotation.z=.018*gait*sin(beat)-.016*omega
   const gaze=angle(atan2(player.x-pos.x,player.z-pos.z)-body.rotation.y)
   look=damp(look,clamp(gaze,-.96,.96)*(1-.68*gait)*(1-smoothstep(abs(gaze),2.24,3.12)),5,dt)
-  const feet=legs.map(pair=>pair.map(solve=>solve(pos,yaw,velocity,omega,phase,gait,stride,stance,dt)))
+  const feet=legs.map(pair=>pair.map(solve=>solve(pos,yaw,speed<0?-velocity:velocity,omega,phase,gait,stride,stance,dt)))
   return {floor,gait,look,beat,turn:omega,feet}
  }
  // Small physics steps keep the paw contact timing independent of GPU load.

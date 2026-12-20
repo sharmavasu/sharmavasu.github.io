@@ -11,10 +11,13 @@
   "bench.js",
   "bend.js",
   "buggy.js",
+  "canada-score.js",
+  "canada.js",
   "canopy.js",
   "coat.js",
   "companion.js",
   "crowns.js",
+  "den.js",
   "dom.js",
   "dyno.js",
   "fabrication.js",
@@ -50,6 +53,7 @@
   "robotics.js",
   "scenes.js",
   "skin.js",
+  "snowfield.js",
   "soundscape.js",
   "spacecraft.js",
   "study.js",
@@ -59,5 +63,7 @@
   "understory.js",
   "valley.js",
   "visibility.js",
-  "woodland.js"
+  "winter-trail.js",
+  "woodland.js",
+  "yeti.js"
 ]

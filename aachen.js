@@ -16,7 +16,7 @@ const walk=[
  [0,'Welcome to Aachen. That’s the Dom. We’re standing in the Katschhof, right in the heart of the old city.'],
  [34,'That’s the Rathaus, built on the foundations of Charlemagne’s royal hall. He needed a throne to command attention. I just walk in.']
 ]
-export function aachen({renderer,scene,cam,navigation,tiger,narrator,ground,...textures}){
+export function aachen({renderer,scene,cam,navigation,tiger,narrator,ground,north,...textures}){
  // Nothing in Aachen can enter the lake's reflection or the forest shadow pass.
  const town=new T.Scene(),preview=cam.clone(),root=new T.Group()
  town.background=new T.Color(0x91acc1)
@@ -207,8 +207,8 @@ export function aachen({renderer,scene,cam,navigation,tiger,narrator,ground,...t
    lab.close()
    show('return')
    narrator.tell([won?
-    'You gave them both a hand. Keep that lantern close. I have a feeling we’ll need it somewhere cold.' :
-    'You can always come back. I’ll keep an eye on the arms. They look like the sort that steal things.'],()=>show('finish'))
+    'Keep that lantern close. Is it just me, or is it snowing inside the lab?' :
+    'We can borrow a lantern from the lab. I’ll bring it back. You have my word as a cat.'],()=>show('finish'))
   }})
   show('lab')
   lab.open()
@@ -218,13 +218,19 @@ export function aachen({renderer,scene,cam,navigation,tiger,narrator,ground,...t
   show('explore')
   navigation.resume()
  }
+ function onward(){
+  show('depart')
+  north.start(town)
+ }
+ el('north').onclick=el('skip-lab').onclick=el('north-hint').onclick=onward
  el('enter-lab').onclick=el('reopen-lab').onclick=el('repeat-lab').onclick=enter
  el('walk-square').onclick=el('wander').onclick=explore
  window.addEventListener('keydown',e=>{
   if(!['offer','near','finish'].includes(state)||!el('scene-menu').hidden||e.repeat||e.ctrlKey||e.altKey||e.metaKey||e.isComposing)return
   if(e.key==='Enter'&&e.target.matches('button,a'))return
-  if(e.key==='Enter')state==='finish'?explore():enter()
-  else if(e.key==='Escape'&&state==='offer')explore()
+  if(e.key==='Enter')state==='finish'?onward():enter()
+  else if(e.key==='Escape')explore()
+  else if(e.key.toLowerCase()==='c'&&state!=='finish')onward()
   else if(e.key.toLowerCase()==='r'&&state==='finish')enter()
   else return
   e.preventDefault()
@@ -277,6 +283,7 @@ export function aachen({renderer,scene,cam,navigation,tiger,narrator,ground,...t
    if(age<1.04)return glance.set(tiger.position.x+1.74*Math.sin(a),0,tiger.position.z+1.74*Math.cos(a))
    if(t===1){
     show('intro')
+    north.warm()
     narrator.tell(['At RWTH Aachen, Vasu began his master’s in Robotic Systems Engineering. He taught two robot arms to work side by side without colliding.',
      'I manage four paws without a single line of code.'],()=>show('offer'))
    }
