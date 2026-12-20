@@ -3,7 +3,7 @@
 const common=`
 varying vec2 v;
 uniform vec2 screenSize,origin;
-uniform float radius,t,axis,charge,burst,power,play,drive,pole,heatLevel;
+uniform float radius,t,axis,burst,power,play;
 
 float glow(float d,float width){
  float r=d/width;
@@ -58,62 +58,31 @@ vec3 plasma(vec2 q){
  float jet=glow(x,.34)*2.6*stream+.39*glow(abs(x)-.81,.3);
  jet+=.78*glow(x-.78*sin(phase),.17)+.54*glow(x+.74*sin(phase),.18);
  jet+=glow(x,2.7)*.26;
- float jetEnergy=mix(1.+2.*charge,.05+power*(1.+charge*2.)+burst*1.8,play);
- float thrust=smoothstep(.203,.314,z)*exp(-1.15*z)*jetEnergy;
- // Helical strands flare away from the poles, then pinch into the jet.
+ float jetEnergy=1.34;
+ float thrust=smoothstep(.203,.314,z)*exp(-.87*z)*jetEnergy;
  float flare=.061+.114*exp(-6.*abs(z-.41));
  float fiber=abs(q.x)-flare*(.84+.16*sin(phase*.5));
  c+=vec3(.032,.32,.87)*glow(fiber,.0045)*thrust*stream*.39;
  c+=mix(vec3(.054,.38,1.),vec3(.47,1.2,1.7),glow(x,.5))*jet*thrust*2.2;
- c+=vec3(.12,.56,1.)*glow(q.x,.052)*glow(z-.31,.059)*1.42;
  return c;
 }
 void main(){
  vec2 p=coords(),dir=polar(axis);
  vec3 c=sky((v-.5)*screenSize/min(screenSize.x,screenSize.y)*1.6);
- float scale=mix(1.+charge*.27,.67+.084*power,play);
- vec2 q=vec2(dot(dir.yx*vec2(1.,-1.),p),dot(dir,p))/scale;
+ vec2 q=vec2(dot(dir.yx*vec2(1.,-1.),p),dot(dir,p));
  c*=smoothstep(.21,.45,length(q));
- c+=plasma(q)*mix(1.,.46+.44*power,play);
+ c+=plasma(q)*mix(1.,.67,play);
+ // A blue limb lights the edge of the launch corridor.
+ vec2 uv=(v-vec2(.99,-.45))*screenSize/screenSize.y;
+ float h=length(uv)-1.12;
+ float day=smoothstep(-1.3,.05,-uv.x);
+ vec3 air=vec3(.04,.32,.83)*day;
+ float clouds=fbm(vec3(uv*9.,t*.022));
+ vec3 planet=vec3(.002,.006,.016)+day*exp(min(0.,h)*8.)*
+  (vec3(.02,.072,.144)+vec3(.45,.58,.66)*smoothstep(.38,.7,clouds));
+ c=mix(c,planet,play*(1.-smoothstep(-.004,.001,h)));
+ c+=play*air*(2.4*glow(h,.006)+.74*glow(h,.03)+.28*glow(h,.086));
+ c+=vec3(.035,.28,.5)*burst*pow(length(v-.5),2.)*2.;
  gl_FragColor=vec4(1.-exp(-c),1.);
  #include <colorspace_fragment>
-}`
-
-// Project a bundle of magnetic dipole lines into the rotor plane.
-// For each line r = L sin²(theta). Charged knots move along the bundle.
-export const fieldLines=common+`
-void main(){
- vec2 p=coords();
- float r=length(p),a=atan(p.x,p.y);
- float s=sin(a-drive);
- float L=r/max(.001,s*s);
- float band=sin(21.*L+sin(4.*L));
- float pulse=.35+.65*pow(.5+.5*sin(8.*cos(a-drive)+L*3.-t*(2.+power*5.)),4.);
- float lines=glow(band,.085)*pulse*(1.-smoothstep(.9,1.88,L))*smoothstep(.23,.57,r);
- vec3 blue=vec3(.12,.82,1.);
- vec3 gold=vec3(1.,.48,.055);
- vec3 c=blue*sqrt(lines)*(.12+.75*power);
- // Show where the stator is energized and which pole is being pulled.
- float sector=abs(cos(a-drive));
- c+=blue*pow(sector,23.)*glow(r-.74,.107)*(.1+.3*power);
- c+=vec3(1.,.082,.012)*smoothstep(.39,.97,heatLevel)*glow(r-.725,.087);
- float rotor=length(p-.499*polar(pole));
- c+=gold*(glow(rotor,.065)+glow(rotor-.046,.012)*3.);
- float target=dot(p/max(r,.001),polar(pole+1.570796));
- float hot=smoothstep(.85,.868,target);
- c+=gold*(.28*glow(r-1.,.052)+2.1*glow(r-1.,.015))*hot;
- c+=gold*.055*glow(r-1.,.009);
- float bead=length(p-polar(drive));
- c+=blue*(glow(bead,.076)+2.*glow(bead-.065,.012));
- c+=vec3(1.)*glow(bead,.031);
- // A glowing bridge between the pole and the stator, then an
- // outward travelling shock front for each unit of shaft work.
- float dist=length(p-.74*polar(drive));
- c+=blue*.4*glow(dist,.17)*power;
- float wave=1.-burst;
- c+=mix(blue,gold,.48)*glow(r-.56-2.3*wave,.039)*burst*.84;
- float z=abs(dot(p,polar(axis))),x=dot(p,polar(axis+1.570796));
- float plume=glow(x,.025+z*.034)*smoothstep(.18,.42,z)*exp(-.64*z);
- c+=vec3(.12,.63,1.)*plume*(.16+noise(vec3(x*54.,z*26.-t*19.,3.)))*power*(.52+charge+burst);
- gl_FragColor=vec4(c,play);
 }`

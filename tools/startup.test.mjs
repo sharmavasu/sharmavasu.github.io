@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {statSync,readFileSync} from 'node:fs'
-import {chooseQuality,modelPath,startupFiles,unpack,trees,grove} from '../forest-assets.js'
+import {chooseQuality,sharedFiles,groundCover,modes,modelPath,startupFiles,unpack,trees,grove} from '../forest-assets.js'
 import {gunzipSync} from 'node:zlib'
 
 const size=file=>statSync(new URL('../'+file,import.meta.url)).size
@@ -46,5 +46,19 @@ test('compressed foliage includes the correct model and its textures',()=>{
   const source=JSON.parse(original.subarray(20,20+original.readUInt32LE(12)))
   const triangles=doc=>doc.meshes.flatMap(m=>m.primitives.map(p=>doc.accessors[p.indices].count/3))
   assert.deepEqual(triangles(json),triangles(source))
+ }
+})
+
+test('the picker warms only shared resources and defers later chapters',()=>{
+ const shared=sharedFiles()
+ assert.ok(shared.includes('forest/optimized/bengal.glb.gz'))
+ for(const mode of modes){
+  const files=startupFiles(mode)
+  assert.ok(shared.every(file=>files.includes(file)))
+  assert.ok(!files.some(url=>/study|freiburg|canopy.mp3/.test(url)))
+  for(const name of ['fern_02','shrub_03']){
+   assert.ok(groundCover(mode).includes(name))
+   assert.ok(files.includes(modelPath(name,mode)))
+  }
  }
 })

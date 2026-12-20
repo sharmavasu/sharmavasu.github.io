@@ -2,22 +2,24 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>The Journey · Vasu Sharma</title>
-<meta name="description" content="Meet Bagh, follow a Himalayan forest trail, take Vasu Sharma’s quiz, build cars with Inspired Karters, fly a power kite over Freiburg, and use magnetic fields to wake a quasar.">
+<title>Speak friend and enter · Vasu Sharma</title>
+<link rel="preload" href="./forest/dusk.webp" as="image" fetchpriority="high">
+<meta name="description" content="Meet Bagh, follow a Himalayan forest trail, take Vasu Sharma’s quiz, build cars with Inspired Karters, fly a power kite over Freiburg, and launch a spacecraft with magnetic fields.">
 <link rel="modulepreload" href="./assets.js">
-<link rel="modulepreload" href="./forest-assets.js?v=30445979cf67">
+<link rel="modulepreload" href="./forest-assets.js?v=cb984d64f677">
 <script>
  const localPreview=['127.0.0.1','localhost','[::1]'].includes(location.hostname)
  const useSource=localPreview&&!new URLSearchParams(location.search).has('bundle')
- const gameModule=useSource?'./journey.js?v=66':'./game.bundle.js?v=30445979cf67'
+ const gameModule=useSource?'./journey.js?v=68':'./game.bundle.js?v=cb984d64f677'
  const gameLink=document.createElement('link')
  gameLink.rel='modulepreload'
  gameLink.href=gameModule
  document.head.append(gameLink)
- // Start only the chosen forest while the browser loads and parses the game.
- const forestQuality=import('./forest-assets.js?v=30445979cf67').then(({chooseQuality,startupFiles})=>{
-  const quality=chooseQuality(location.search,navigator,matchMedia('(pointer: coarse)').matches)
-  for(const file of startupFiles(quality)){
+ const requested=new Set()
+ function warm(files){
+  for(const file of files){
+   if(requested.has(file))continue
+   requested.add(file)
    const link=document.createElement('link')
    link.rel='preload'
    link.as=/\.(webp|png|jpg)$/.test(file)?'image':'fetch'
@@ -25,24 +27,56 @@
    link.href=file
    document.head.append(link)
   }
-  return quality
+ }
+ const forestAssets=import('./forest-assets.js?v=cb984d64f677').then(assets=>{
+  warm(assets.sharedFiles())
+  return assets
  })
- forestQuality.catch(()=>{}) // The loading screen below presents errors and retry.
+ forestAssets.catch(()=>{}) // The loading screen handles import failures.
 </script>
 <style>
-#loading{position:fixed;inset:0;z-index:8;display:grid;place-content:center;justify-items:center;gap:18px;background:radial-gradient(ellipse at 50% 30%,#25392c,#0a120e 75%);text-align:center;color:#fff7e6}
-#loading h1{font:italic clamp(32px,6vw,52px) Georgia,serif;margin:0}
-#loading progress{width:min(240px,60vw);height:4px;accent-color:#f4d698;border:none;border-radius:4px;overflow:hidden}
+#loading{position:fixed;inset:0;z-index:8;overflow:auto;touch-action:pan-y;background:linear-gradient(#03121f30,transparent 45%,#020d1091 85%,#020d10e0),url('./forest/dusk.webp') center/cover no-repeat #091927;text-align:center;color:#fff5dc}
+#loading [hidden]{display:none!important}
+#arrival{min-height:max(100%,430px);display:flex;flex-direction:column;justify-content:space-between;align-items:center;box-sizing:border-box;padding:clamp(26px,11vh,150px) 14px max(7vh,24px,env(safe-area-inset-bottom))}
+#loading h1{font:400 clamp(40px,min(6.7vw,10.3vh),116px)/1.05 Georgia,serif;letter-spacing:-.048em;text-wrap:balance;margin:.28em 0 0;text-shadow:0 4px 28px #07141bc4}
+#loading em{color:#ffda9f}
+#byline,#choose-mode{display:flex;gap:17px;align-items:center;justify-content:center;font:600 clamp(10px,1.38vh,13px)/1.45 system-ui;letter-spacing:.25em;text-transform:uppercase;text-shadow:0 2px 8px #021016}
+#byline{color:#ffe0a9;letter-spacing:.38em}
+#byline:before,#byline:after{content:'';width:clamp(28px,6vw,88px);height:1px;background:linear-gradient(90deg,transparent,#ffdd9e)}
+#byline:after{transform:scaleX(-1)}
+#entry-panel{width:min(630px,100%)}
+#choose-mode{margin:0 0 20px}
+#quality{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+#quality button,#loading #retry{position:relative;border:1px solid #c6d9d861;border-radius:10px;background:#08161bba;backdrop-filter:blur(10px);color:inherit;cursor:pointer;padding:17px 4px 15px;transition:background .18s,border-color .18s;display:grid;justify-items:center;gap:7px;font:normal clamp(18px,2.6vh,24px)/1.15 Georgia,serif}
+#quality small{font:500 12px system-ui;color:#ccdad8}
+#quality svg{width:41px;height:29px;stroke:#f5d69e;fill:none;stroke-width:1.35;stroke-linejoin:round;stroke-linecap:round;margin-bottom:3px}
+#quality button:is(:hover,:focus-visible),#loading #retry:hover{background:#30372cde;border-color:#ffe0a0}
+#quality button:focus-visible{outline:2px solid #ffe0a0;outline-offset:4px}
+#quality button[data-suggested]{border-color:#f1ce8d99}
+#quality button[data-suggested]:before{content:'';position:absolute;top:-5px;width:8px;height:8px;background:#f4d599;transform:rotate(45deg);border:1px solid #5e5137}
+#loading p{margin:18px auto 0;font:14px system-ui;line-height:1.45;color:#eceee4;text-shadow:0 1px 5px #000}
+#loading progress{display:block;appearance:none;width:min(335px,80%);margin:0 auto;height:4px;accent-color:#f4d698;border:none;border-radius:4px;overflow:hidden;background:#ffffff36}
 #loading progress::-webkit-progress-bar{background:#ffffff36}
 #loading progress::-webkit-progress-value{background:#f4d698;transition:width .2s}
-#loading a{color:#f4d698;text-underline-offset:4px}
-#loading p{margin:0 18px}
-#quality{display:flex;gap:14px;align-items:center}
-#quality a{padding:8px 4px;text-align:center}
-#quality small{display:block;opacity:.8;margin-top:4px}
-#quality a[aria-current]{color:white;text-decoration:none;cursor:default}
-#loading #retry{padding:10px 20px;color:inherit;background:#14291b;border:1px solid #f4d698;border-radius:24px;cursor:pointer}
-
+#loading progress::-moz-progress-bar{background:#f4d698}
+#loading #retry{margin:12px auto 0;font:500 14px system-ui;padding:10px 19px}
+#loading[data-quality] #entry-panel{padding-bottom:6vh}
+body:has(#loading) :is(#sound,#scene-nav,footer){visibility:hidden}
+@media(max-width:580px){
+ #arrival{padding-top:10vh;padding-bottom:max(6vh,26px)}
+ #loading h1{font-size:clamp(39px,11vw,62px);max-width:8em;margin-top:.43em}
+ #quality{gap:7px}
+ #quality button{font-size:clamp(16px,4.45vw,21px);padding:16px 2px 13px}
+ #quality small{font-size:11px}
+ #loading p{font-size:13px}
+}
+@media(max-height:520px){
+ #arrival{min-height:310px;padding:5vh 12px}
+ #loading h1{font-size:9vh}
+ #quality button{padding:9px 2px;font-size:18px}
+ #quality svg{display:none}
+ #loading p,#choose-mode{font-size:11px;margin:8px auto}
+}
 body{margin:0;background:#0c110e;color:white;overflow:hidden;touch-action:none;font:14px system-ui;user-select:none}
 canvas{display:block}
 footer,#veil,#words,body:after{position:fixed;pointer-events:none}
@@ -61,21 +95,37 @@ button[aria-pressed=false] .waves,button[aria-pressed=true] .muted{display:none}
 <link rel="stylesheet" href="./karters.css?v=66">
 <link rel="stylesheet" href="./freiburg.css?v=66">
 <link rel="stylesheet" href="./narration.css?v=66">
-<link rel="stylesheet" href="./lake.css?v=66">
+<link rel="stylesheet" href="./lake.css?v=67">
 <link rel="license" href="./forest/credits.md">
 <div id="veil"></div>
 <footer></footer>
 <div id="loading">
- <h1>The Journey</h1>
- <progress aria-label="Loading the forest"></progress>
- <p role="status">Loading the forest…</p>
- <div id="quality" role="group" aria-label="Forest detail and approximate asset download">
-  <a href="?quality=compact">Compact<small>6 MB</small></a>
-  <a href="?quality=balanced">Balanced<small>20 MB</small></a>
-  <a href="?quality=full">Full detail<small>118 MB</small></a>
+ <div id="arrival">
+  <div>
+   <div id="byline">Vasu Sharma</div>
+   <h1>Speak <em>friend</em> and enter.</h1>
+  </div>
+  <div id="entry-panel">
+   <div id="choose-mode">Choose a graphics mode</div>
+   <div id="quality" role="group" aria-labelledby="choose-mode">
+    <button value="compact">
+     <svg viewBox="0 0 44 30" aria-hidden="true"><path d="M4 26 21 6 39 26H4ZM14 15l5 1 3-4 4 5 4-1"/><circle cx="34" cy="7" r="3"/></svg>
+     <span>Compact</span><small>5.3 MB</small>
+    </button>
+    <button value="balanced">
+     <svg viewBox="0 0 44 30" aria-hidden="true"><path d="M2 26 20 3l17 23H2ZM12 13l5 1 3-4 4 5 4-1M29 15l4-5 10 16h-6M3 20l4-5 2 2"/><circle cx="31" cy="5" r="2.5"/></svg>
+     <span>Balanced</span><small>19 MB</small>
+    </button>
+    <button value="full">
+     <svg viewBox="0 0 44 30" aria-hidden="true"><path d="M6 26 22 2l15 24H6ZM14 14l5-1 3-5 4 7 4-1M15 26l6-10M13 15l-4-6-8 17h5M31 16l5-7 7 17h-6M22 2V0M27 24l-3-5"/><circle cx="32" cy="5" r="2.5"/></svg>
+     <span>Full detail</span><small>113 MB</small>
+    </button>
+   </div>
+   <progress aria-label="Loading the forest" hidden></progress>
+   <p role="status">Choose a mode to enter the forest.</p>
+   <button id="retry" hidden>Try again</button>
+  </div>
  </div>
- <button id="retry" hidden>Try again</button>
- <a href="./profile.html">Vasu’s profile</a>
 </div>
 <button id="sound" aria-label="Sound off" aria-pressed="false">
  <svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -281,26 +331,26 @@ button[aria-pressed=false] .waves,button[aria-pressed=true] .muted{display:none}
   <button id="retreat"><kbd>Esc</kbd> Back to shore</button>
  </div>
  <div id="homecoming" hidden>
-  <p>“You went in for a swim and lit up a galaxy. And you thought my entrance was a bit much.”</p>
+  <p>“There you are. How was the view from up there?”</p>
   <button id="again"><kbd>Enter</kbd> Swim again</button>
   <button id="linger"><kbd>Esc</kbd> Stay with Bagh</button>
  </div>
 </section>
 <section id="drive" aria-label="Advanced motor control" hidden>
  <header>
-  <div id="drive-label" class="spaced">Advanced motor control</div>
-  <h2 id="drive-title">Wake the quasar</h2>
+  <div id="drive-label" class="spaced">Magnetic launch</div>
+  <h2 id="drive-title"></h2>
+  <div id="flight-data" hidden></div>
  </header>
  <div id="console">
-  <div id="meters">
-   <span>Field lead <b id="phase"></b></span>
-   <span>Torque <b id="torque"></b></span>
-   <span>Heat <b id="temperature"></b></span>
-   <span>Charge <b id="jet-charge"></b></span>
+  <div id="instrument">
+   <div id="flight-stats"><span>Coils <b id="coil-health"></b></span><span>Streak <b id="chain"></b></span><span>Target <b>6 km/s</b></span></div>
+   <div id="speed-track"><div id="velocity"></div></div>
+   <div id="field-track" aria-hidden="true"><div id="field-zone"></div><div id="field-position"></div></div>
   </div>
-  <div id="lock"><div></div></div>
   <p id="drive-tip" role="status"></p>
   <div id="drive-actions">
+   <button id="pulse"><kbd>Space</kbd> Pulse field</button>
    <button id="restore-drive" hidden><kbd>Enter</kbd> Cool the coils</button>
    <button id="replay-drive" hidden><kbd>R</kbd> Play again</button>
    <button id="finish-drive" hidden><kbd>Enter</kbd> Rejoin Bagh</button>
@@ -312,7 +362,7 @@ button[aria-pressed=false] .waves,button[aria-pressed=true] .muted{display:none}
  const loading=document.querySelector('#loading')
  // Ignore movement and scene shortcuts while the first frames are warming up.
  function blockInput(event){
-  if(loading.contains(event.target)&&['Enter',' '].includes(event.key))return
+  if(!loading.dataset.quality||loading.contains(event.target))return
   event.stopImmediatePropagation()
  }
  window.addEventListener('keydown',blockInput,true)
@@ -327,15 +377,41 @@ button[aria-pressed=false] .waves,button[aria-pressed=true] .muted{display:none}
   timer=setTimeout(()=>{retry.hidden=false},45000)
  }
  const observer=new MutationObserver(watchProgress)
- observer.observe(loading.querySelector('progress'),{attributes:true})
- watchProgress()
+ const choices=loading.querySelector('#quality')
+ const status=loading.querySelector('p')
+ const prompt=loading.querySelector('#choose-mode')
+ const progress=loading.querySelector('progress')
+ const buttons=[...choices.querySelectorAll('button')]
+ const explicitlyRequested=new URLSearchParams(location.search).get('quality')
+ let accept
+ const selected=new Promise(resolve=>{accept=resolve})
+ function key(e){
+  if(e.key==='Enter'&&!e.repeat&&!e.target.closest('button,a')){
+   e.preventDefault()
+   accept('recommended')
+  }
+ }
+ for(const button of buttons)button.onclick=()=>accept(button.value)
+ document.addEventListener('keydown',key)
  try{
-  const quality=await forestQuality
+  const {chooseQuality,startupFiles,modes}=await forestAssets
+  const suggested=chooseQuality(location.search,navigator,matchMedia('(pointer: coarse)').matches)
+  const preferred=buttons.find(button=>button.value===suggested)
+  preferred.dataset.suggested=''
+  status.textContent=preferred.querySelector('span').textContent+' is recommended for this device.'
+  const pickerReady=performance.now()
+  const choice=modes.includes(explicitlyRequested)?explicitlyRequested:await selected
+  document.removeEventListener('keydown',key)
+  const quality=choice==='recommended'?suggested:choice
+  const started=performance.now()
   loading.dataset.quality=quality
-  const active=loading.querySelector('a[href="?quality='+quality+'"]')
-  active.removeAttribute('href')
-  active.setAttribute('aria-current','true')
-  loading.querySelector('p').textContent='Loading the forest…'
+  choices.hidden=true
+  prompt.textContent=buttons.find(button=>button.value===quality).querySelector('span').textContent
+  progress.hidden=false
+  status.textContent='Loading the forest…'
+  observer.observe(progress,{attributes:true})
+  watchProgress()
+  warm(startupFiles(quality))
   await import(gameModule)
   window.removeEventListener('keydown',blockInput,true)
   loading.remove()
@@ -344,7 +420,12 @@ button[aria-pressed=false] .waves,button[aria-pressed=true] .muted{display:none}
    const stats=document.createElement('output')
    stats.style.cssText='position:fixed;z-index:7;top:0;left:0;background:#071418c9;color:white;font:12px monospace;padding:2px 6px;pointer-events:none'
    document.body.append(stats)
-   const startup=quality+' · ready in '+(performance.now()/1000).toFixed(1)+'s'
+   const ready=performance.now()
+   const seconds=ms=>(ms/1000).toFixed(2)+'s'
+   const resources=performance.getEntriesByType('resource').filter(r=>r.responseEnd<=ready)
+   const transferred=resources.reduce((total,r)=>total+r.transferSize,0)
+   const startup=quality+' · picker '+seconds(pickerReady)+' · choosing '+seconds(started-pickerReady)
+    +' · playable in '+seconds(ready-started)+' after choice · '+(transferred/1e6).toFixed(2)+' MB transferred'
    stats.textContent=startup
    let start=0,previous=0,frames=[]
    function monitor(now){
@@ -364,8 +445,9 @@ button[aria-pressed=false] .waves,button[aria-pressed=true] .muted{display:none}
    requestAnimationFrame(monitor)
   }
  }catch(error){
+  document.removeEventListener('keydown',key)
   console.error(error)
-  loading.querySelector('progress').hidden=true
+  choices.hidden=progress.hidden=prompt.hidden=true
   loading.querySelector('p').textContent=/WebGL/i.test(error.message)
     ?'This browser couldn’t start WebGL. Try enabling hardware acceleration.'
     :'The forest couldn’t load. Check your connection and try again.'

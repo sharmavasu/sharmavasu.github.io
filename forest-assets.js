@@ -52,15 +52,18 @@ export async function loadPacked(loader,name,fallback){
  return loadAsset(loader,fallback)
 }
 
+// Bagh needs real cover even on a slow connection.
+export const groundCover=quality=>quality==='compact'?grove.slice(0,2):grove
+
 // Share the browser's preload list with the per-quality download budget.
 export function startupFiles(quality){
- const files=new Set(['forest/rise.webp','forest/mips/fir.webp','forest/freiburg.webp',
-  'forest/canopy.mp3','forest/roar.wav',maskPath('fir_tree_01',quality),
+ const files=new Set(['forest/rise.webp','forest/mips/fir.webp',
+  'forest/roar.wav',maskPath('fir_tree_01',quality),
   modelPath('welcome','balanced'),modelPath('bengal','balanced')])
- for(const name of [...textures,'study.png'])files.add(materialPath(name,quality))
- if(quality!=='compact'){
-  for(const name of [...trees,...grove])files.add(modelPath(name,quality))
-  for(const name of [...trees,...grove.slice(0,3)])files.add(maskPath(name,quality))
+ for(const name of textures)files.add(materialPath(name,quality))
+ for(const name of [...(quality==='compact'?[]:trees),...groundCover(quality)]){
+  files.add(modelPath(name,quality))
+  if(!grove.includes(name)||grove.indexOf(name)<3)files.add(maskPath(name,quality))
  }
  if(quality==='balanced'){
   for(const name of ['manali','trisul']){
@@ -73,4 +76,12 @@ export function startupFiles(quality){
   files.add(dir+'trisul.bin?v=2')
  }
  return [...files]
+}
+
+// A visitor may still choose any of the three modes. Fetch only URLs
+// shared by all three, so choosing Compact never downloads full textures.
+export const modes=['compact','balanced','full']
+export function sharedFiles(){
+ const [first,...others]=modes.map(mode=>new Set(startupFiles(mode)))
+ return [...first].filter(url=>others.every(files=>files.has(url)))
 }

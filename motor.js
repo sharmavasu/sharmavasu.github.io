@@ -1,65 +1,58 @@
-// Two-pole rotor, viewed in slow motion. The sign of the cross product
-// determines whether the stator field drives or brakes the rotor.
-export const tau=Math.PI*2
-export const quarter=tau/4
-export const goal=3
-export const windowAngle=.54
-export const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
-export const lead=m=>wrap(m.field-m.angle)
-export const torque=m=>Math.sin(lead(m))
-export const inPhase=m=>Math.abs(lead(m)-quarter)<windowAngle
-export function motor(reduced=false){
- return {angle:-quarter,field:-quarter,speed:0,energy:0,heat:0,burst:0,elapsed:0,
-  fault:false,done:false,started:false,peak:0,reduced}
+// A linear synchronous motor, one pulse per passing coil. The wave
+// leads the ship by 90 electrical degrees at the ideal firing instant.
+// Display speed in km/s. Timing and distances are scaled for play.
+export const target=6
+export const center=.5, tolerance=.155
+export function launchRun(reduced=false){
+ return {speed:0,phase:center,period:2.35,started:false,fired:false,burst:0,
+  elapsed:0,heat:0,fault:false,done:false,finishTime:0,hits:0,streak:0,
+  best:0,feedback:'',remaining:0,reduced}
 }
-export function steer(m,a){
- if(m.fault||m.done)return
- m.started=true
- m.field=wrap(a)
+export const aligned=m=>Math.abs(m.phase-center)<=tolerance
+export const pull=phase=>Math.sin(Math.PI/2+(center-phase)*Math.PI*2)
+function feedback(m,line){
+ m.feedback=line
+ m.remaining=.84
+}
+export function pulse(m){
+ if(m.done||m.fault||m.fired)return false
+ m.started=m.fired=true
+ if(aligned(m)){
+  m.hits++
+  m.streak++
+  m.best=Math.max(m.best,m.streak)
+  const boost=1.25*pull(m.phase)
+  m.speed+=boost
+  m.heat=Math.max(0,m.heat-.4)
+  m.burst=1
+  feedback(m,(boost>1.16?'Perfect pull':'Accelerating')+'  +'+boost.toFixed(2)+' km/s')
+  m.done=m.speed>=target
+ }else{
+  m.streak=0
+  m.heat=Math.min(1,m.heat+.35)
+  m.fault=m.heat>=1
+  feedback(m,m.phase<center?'Too early. Let the coil come closer.':'Too late. Pulse before the coil passes.')
+ }
+ return true
 }
 export function repair(m){
  if(!m.fault)return
- m.fault=false
- m.field=wrap(m.angle)
  m.heat=0
- m.speed=0
- m.started=false
+ m.phase=0
+ m.fired=m.fault=false
+ m.remaining=0
 }
-export function turn(m,seconds,direction=0){
- m.burst=Math.max(0,m.burst-seconds)
- if(m.fault)return
- if(m.done){
-  m.angle+=m.speed*seconds
-  m.field=wrap(m.angle+quarter)
-  return
- }
- if(!m.started&&!direction)return
- // Integrate in small steps so the angular impulse and losses don't
- // depend on frame rate. Energy is useful shaft work, normalized to
- // full-torque revolutions. A parked field cannot supply ongoing work.
- const steps=Math.ceil(seconds*120),dt=seconds/steps
- for(let i=0;i<steps;i++){
-  if(direction)steer(m,m.field+direction*dt*(m.reduced?1.85:3.15))
-  m.elapsed+=dt
-  const drive=torque(m)
-  const maxSpeed=(m.reduced?.7:1)*(1.38+.34*m.energy)
-  m.speed+=(drive*maxSpeed-m.speed)*(1-Math.exp(-dt*3.25))
-  m.angle+=m.speed*dt
-  const work=Math.max(0,m.speed)*Math.max(0,drive)*dt/tau
-  const was=Math.floor(m.energy)
-  m.energy=Math.min(goal,m.energy+work)
-  m.peak=Math.max(m.peak,m.speed)
-  if(Math.floor(m.energy)>was)m.burst=1
-  // Sustained reverse torque while moving or holding an ineffective
-  // field wastes current. A trip preserves the stored energy.
-  m.heat=Math.max(0,m.heat+dt*(drive>.55?-.55:drive<-.25?.32:.105))
-  if(m.energy>=goal){m.done=true;break}
-  if(m.heat>=1){m.fault=true;m.speed=0;break}
- }
-}
-export function layout(w,h){
- const side=h<550&&w>h
- const y=side?h*.51:h*.46
- const radius=Math.min(w*(side?.204:.395),h*(side?.36:.265))
- return {side,x:w*(side?.25:.5),y,radius}
+export function advance(m,dt){
+ if(!m.started||m.fault)return
+ m.burst=Math.max(0,m.burst-dt*1.38)
+ m.remaining=Math.max(0,m.remaining-dt)
+ if(m.done){m.finishTime+=dt;return}
+ m.elapsed+=dt
+ const next=m.phase+dt/m.period
+ if(next<1){m.phase=next;return}
+ if(!m.fired)m.streak=0
+ const over=(next-1)*m.period
+ m.period=Math.max(1.32,2.35/(1+m.speed*.14))*(m.reduced?1.22:1)
+ m.phase=over/m.period
+ m.fired=false
 }

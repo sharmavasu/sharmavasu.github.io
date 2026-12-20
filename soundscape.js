@@ -14,7 +14,7 @@ function clip(file){
 }
 // Fetch now, create the AudioContext only on a user gesture.
 export function preloadAudio(){
- return Promise.allSettled(['roar.wav','canopy.mp3'].map(clip))
+ return Promise.allSettled([clip('roar.wav')])
 }
 async function sample(file){
  return context.decodeAudioData(await clip(file))

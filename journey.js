@@ -18,7 +18,7 @@ import {atmosphere} from './atmosphere.js?v=48'
 import {controls} from './navigation.js?v=66'
 import {valley,skyDome,surveys,sunlight} from './valley.js?v=66'
 import {loadWoodland,woodland,sign,firAtlas} from './woodland.js?v=66'
-import {materialPath,textures,trees,grove} from './forest-assets.js?v=66'
+import {materialPath,textures,trees,groundCover} from './forest-assets.js?v=66'
 import {loadAsset} from './assets.js'
 import {loadGrove,populate} from './grove.js?v=66'
 import {createTiger} from './tiger.js?v=66'
@@ -58,16 +58,16 @@ async function texture(file){
 const atlasTask=firAtlas(quality)
 // Start model transfers now. Keep placement after procedural generation
 // so the seed and all collision bounds are independent of network order.
-const plants=compact?null:Promise.all([loadGrove(quality,loaded),loadWoodland(quality,loaded,atlasTask)])
+const plants=Promise.all([loadGrove(quality,loaded),compact?null:loadWoodland(quality,loaded,atlasTask)])
 const materials=textures.map(texture)
-const tasks=[...materials,texture('study.png'),atlasTask,compact?surveys(true):surveys(false,quality==='full').catch(error=>{
+const tasks=[...materials,atlasTask,compact?surveys(true):surveys(false,quality==='full').catch(error=>{
   console.warn('Using compact elevations',error)
   return surveys(true)
  }),
- createTiger(scene,cam,ground,obstacles),loadAsset(loader,'forest/freiburg.webp'),preloadAudio(),
+ createTiger(scene,cam,ground,obstacles),preloadAudio(),
  Promise.all([materials[5],materials[11]]).then(([wood,grain])=>sign(scene,wood,grain,obstacles,ground))]
 const progress=loading.querySelector('progress')
-const extras=compact?0:trees.length+grove.length
+const extras=groundCover(quality).length+(compact?0:trees.length)
 progress.max=tasks.length+5+extras
 function loaded(){
  progress.value++
@@ -75,7 +75,7 @@ function loaded(){
 }
 progress.value=0
 const [rock,dirt,grass,stone,wood,bark,branch,stoneN,soilN,rockN,barkN,woodN,leaf,leafN,grassN,pebbles,
- study,atlas,terrain,tiger,backdrop]=await Promise.all(tasks.map(async task=>{
+ atlas,terrain,tiger]=await Promise.all(tasks.map(async task=>{
  const result=await task
  loaded()
  return result
@@ -327,14 +327,22 @@ for(let i=0;i<1600;i++){
  add(gravel,x,ground(x,z)-.038,z,r,r*(.52+rand()*.33),r*1.17,rand()*6,new T.Color().setScalar(.81+rand()*2))
 }
 lakeside({scene,ground,rock,rockN,stone,stoneN,batch,add,clumps})
+// The study atlas is only visible inside the hut. Start it after the
+// first frame. Fetch the meadow on approach or on a direct chapter jump.
+const study=new T.Texture(),backdrop=new T.Texture()
+let meadowRequest
+function warmMeadow(){
+ meadowRequest??=loadAsset(loader,'forest/freiburg.webp').then(map=>{
+  backdrop.image=map.image
+  backdrop.colorSpace=T.SRGBColorSpace
+  backdrop.needsUpdate=true
+ }).catch(error=>{meadowRequest=null;console.warn('Meadow unavailable',error)})
+}
 const cabin=buildHut({scene,site,atlas:study,branch,wood,woodN,rock,rockN,stone,stoneN,obstacles})
 await prepare('Growing the forest…')
-let animateGrove=()=>{}
-if(plants){
- const [groups,trees]=await plants
- animateGrove=populate({scene,ground,shore,farBank,trail,rand,add,batch},groups)
- woodland(scene,ground,obstacles,bark,barkN,atlas,trees)
-}
+const [groups,woodlandTrees]=await plants
+const animateGrove=populate({scene,sun,sunlight,ground,shore,farBank,trail,rand,add,batch},groups)
+if(woodlandTrees)woodland(scene,ground,obstacles,bark,barkN,atlas,woodlandTrees)
 await prepare('Preparing the trail…')
 const scenes=createScenes(jump)
 const narrator=narration()
@@ -380,6 +388,7 @@ function jump(stage){
   return
  }
  if(stage==='freiburg'){
+  warmMeadow()
   bend.restore('downstream')
   wind.meet(true)
   return
@@ -455,6 +464,7 @@ function frame(){
    else{
     if(!wind.active())mark=bend.tick(dt)
     if(bend.state==='downstream'){
+     if(!meadowRequest)warmMeadow()
      mark=wind.guide(dt,mark)
      if(wind.past&&input.z<=-97.6)lake.arrive()
     }
@@ -487,3 +497,4 @@ frame()
 await prepare('Ready to explore')
 frame()
 renderer.setAnimationLoop(frame)
+texture('study.png').then(map=>study.copy(map)).catch(error=>console.warn('Study unavailable',error))

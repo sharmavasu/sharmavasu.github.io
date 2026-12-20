@@ -1,7 +1,8 @@
-import {quasar,fieldLines} from './quasar.js?v=66'
+import {quasar} from './quasar.js?v=66'
 import * as T from './three.module.js'
-import {kit,canvasMap,steel,unlit,grain} from './fabrication.js?v=48'
-import {layout,goal,torque} from './motor.js?v=66'
+import {canvasMap,grain} from './fabrication.js?v=48'
+import {target,aligned} from './motor.js?v=66'
+import {spacecraft,coil} from './spacecraft.js'
 
 const {sin,cos,PI}=Math
 const {smoothstep}=T.MathUtils
@@ -20,47 +21,6 @@ float fbm(vec3 p){
  for(int i=0;i<6;i++){f+=a*noise(p);p=p.yzx*2.09+13.54;a*=.49;}
  return f;
 }`
-
-function engine(){
- const frame=new T.Group(),rotor=new T.Group()
- frame.add(rotor)
- const housing=steel(0x465363,.87,.31),silver=steel(0xb4c4d4,.79,.21)
- const copper=steel(0xe08943,.68,.24),carbon=steel(0x111924,.6,.37)
- const pole=unlit(0x86ecff),gold=unlit(0xffc475)
- const shell=kit(frame),hub=kit(rotor)
- for(const [r,d,z,m] of [[1.71,.081,-.14,housing],[1.77,.02,-.11,silver],[1.65,.046,.03,silver],[1.58,.08,-.17,carbon],[1.16,.036,.04,housing],[1.12,.022,.09,silver]]){
-  shell.ring(m,0,0,z,r,d)
- }
- for(let j=0;j<24;j++){
-  const a=j*PI/12,x=cos(a),y=sin(a)
-  shell.box(housing,1.42*x,1.42*y,-.09,.47,.292,.28,0,0,a)
-  shell.box(silver,1.19*x,1.19*y,.014,.071,.255,.194,0,0,a)
-  // Rounded individual turns of enamelled copper around each stator tooth.
-  for(let k=0;k<10;k++){
-   const r=1.264+k*.033
-   const wire=new T.TorusGeometry(.147,.016,6,28)
-   wire.rotateY(PI/2)
-   wire.scale(1,1,.99)
-   shell.add(wire,copper,x*r,y*r,.035,0,0,a)
-  }
-  if(j%2===0){
-   shell.add(new T.CylinderGeometry(.058,.058,.077,6),silver,1.71*x,1.71*y,-.041,PI/2)
-   shell.add(new T.CylinderGeometry(.025,.025,.081,6),carbon,1.71*x,1.71*y,-.04,PI/2)
-  }
- }
- shell.finish()
- for(const [r,t,z,m] of [[1.023,.066,-.01,housing],[1.076,.015,.042,silver],[.79,.082,-.008,housing],[.72,.021,.05,silver]]){
-  hub.ring(m,0,0,z,r,t)
- }
- for(let j=0;j<12;j++){
-  const a=j*PI/6
-  hub.box(j%2?carbon:silver,.904*cos(a),.904*sin(a),-.025,.201,.39,.11,0,0,a)
-  hub.add(new T.TorusGeometry(1.016,.023,8,18,.426),j<6?pole:gold,0,0,.064,0,0,a+.049)
-  hub.add(new T.CylinderGeometry(.032,.032,.052,8),silver,.787*cos(a),.787*sin(a),.075,PI/2)
- }
- hub.finish()
- return {frame,rotor,pole}
-}
 
 export function orbit(renderer){
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(43,1,.1,120)
@@ -82,7 +42,7 @@ export function orbit(renderer){
  const u={
   screenSize:{value:new T.Vector2()},origin:{value:new T.Vector2()},radius:{value:1},
   t:{value:0},axis:{value:0},burst:{value:0},power:{value:0},
-  charge:{value:0},drive:{value:0},heatLevel:{value:0},pole:{value:0},play:{value:0}
+  play:{value:0}
  }
  const bg=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
   depthTest:false,depthWrite:false,
@@ -100,58 +60,118 @@ export function orbit(renderer){
   g.setAttribute('position',new T.Float32BufferAttribute(stars,3))
   field.add(new T.Points(g,new T.PointsMaterial({color:[0x94b4e8,0xffffef,0xffd5a7][i],size:[.017,.045,.08][i],opacity:[.46,.74,.97][i],transparent:true,depthWrite:false})))
  }
- const {frame,rotor,pole}=engine()
- scene.add(frame)
- // The rotor pole and the field are separate. The player controls the
- // field, while the rotor follows under the torque it actually receives.
- const dial=new T.Group()
- const gauge=kit(dial),tick=unlit(0x8999ad)
- for(let i=0;i<96;i++){
-  const a=i*PI/48
-  gauge.box(tick,1.947*sin(a),1.947*cos(a),0,.01,i%4?.026:.069,.02,0,0,-a)
+ const {body,exhaust}=spacecraft()
+ scene.add(body)
+ const coils=Array.from({length:5},()=>{
+  const c=coil()
+  scene.add(c.group)
+  return c
+ })
+ // Tracer streams show the pull from the ship to the energized coil.
+ const paths=[]
+ for(let i=0;i<36;i++){
+  const a=i*PI/18
+  for(let j=0;j<=40;j++)for(const k of [j,j+1]){
+   const t=k/41,r=.84+2.85*Math.sin(t*PI*.5)
+   paths.push(r*cos(a),r*sin(a),t)
+  }
  }
- gauge.finish()
- scene.add(dial)
- const overlay=new T.Mesh(bg.geometry,new T.ShaderMaterial({
-  uniforms:u,vertexShader:bg.material.vertexShader,fragmentShader:noise+fieldLines,
-  blending:T.AdditiveBlending,transparent:true,depthTest:false,depthWrite:false
+ const fluxGeometry=new T.BufferGeometry()
+ fluxGeometry.setAttribute('position',new T.Float32BufferAttribute(paths,3))
+ const flux=new T.LineSegments(fluxGeometry,new T.ShaderMaterial({
+  transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+  uniforms:{pulse:u.burst},
+  vertexShader:`
+   varying float along;
+   void main(){
+    along=position.z;
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+   }`,
+  fragmentShader:`
+   varying float along;
+   uniform float pulse;
+   void main(){
+    float delta=along-pulse;
+    float flash=.22+1.6*exp(-delta*delta*65.);
+    gl_FragColor=vec4(mix(vec3(.07,.7,1.),vec3(1.,.67,.19),along),flash*pulse*smoothstep(.08,.34,along));
+   }`
  }))
- overlay.frustumCulled=false
- overlay.renderOrder=99
- scene.add(overlay)
+ flux.frustumCulled=false
+ scene.add(flux)
+ const count=460,lines=new Float32Array(count*6)
+ const dust=Array.from({length:count},()=>{
+  const a=rand()*PI*2,r=3.1+rand()*12
+  return {x:cos(a)*r,y:sin(a)*r,z:rand()*42}
+ })
+ const g=new T.BufferGeometry()
+ g.setAttribute('position',new T.BufferAttribute(lines,3))
+ const sparks=new T.LineSegments(g,new T.LineBasicMaterial({color:0x76cbff,transparent:true,blending:T.AdditiveBlending,depthWrite:false}))
+ sparks.frustumCulled=false
+ scene.add(sparks)
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
- let reveal=0,power=0
+ let reveal=0,speed=0
  return (m,dt,arrival,playing)=>{
-  const w=innerWidth,h=innerHeight
-  const {x,y,radius}=layout(w,h)
-  if(arrival<=dt)reveal=power=0
-  reveal=T.MathUtils.damp(reveal,playing&&!m.done?1:0,reduced?100:4,dt)
-  const thrust=m.done?1:m.fault?0:Math.max(0,torque(m))
-  power=T.MathUtils.damp(power,thrust,7,dt)
-  u.t.value=reduced?0:arrival
+  const w=innerWidth,h=innerHeight,ratio=w/h
+  if(arrival<=dt)reveal=speed=0
+  reveal=T.MathUtils.damp(reveal,playing?1:0,reduced?100:3.25,dt)
+  const depart=smoothstep(m.finishTime,0,reduced?.3:1.85)
+  speed=T.MathUtils.damp(speed,m.speed/target,6,dt)
+  const burst=reduced?0:m.burst
+  const t=reduced?0:arrival
+  u.t.value=t
   u.screenSize.value.set(w,h)
-  u.origin.value.set(x,y)
-  u.radius.value=radius
-  u.axis.value=.63+.024*sin(m.angle)
-  u.charge.value=m.energy/goal
-  u.power.value=power
-  u.drive.value=m.field
-  u.pole.value=m.angle
-  u.heatLevel.value=m.heat
-  u.burst.value=reduced?0:m.burst
+  u.origin.value.set(w*(.5-reveal*.23),h*(.415-.133*reveal))
+  u.radius.value=Math.min(h*.65,w*.54)*(1-.46*reveal)
+  u.axis.value=.53+.034*sin(t*.23)
+  u.power.value=speed
+  u.burst.value=burst
   u.play.value=reveal
-  cam.setViewOffset(w,h,w*.5-x,h*.5-y,w,h)
+  cam.fov=49+Math.max(0,1-ratio)*21+burst*6+speed*3
+  cam.setViewOffset(w,h,0,h*(.09+.038*reveal),w,h)
   cam.updateProjectionMatrix()
-  const span=radius/h*cam.position.z*Math.tan(cam.fov*PI/360)
-  frame.visible=dial.visible=reveal>.015
-  frame.scale.setScalar(span*(1+3*(1-reveal)**2))
-  dial.scale.copy(frame.scale)
-  rotor.rotation.z=-m.angle
-  pole.color.setHex(m.fault?0xff6740:0x90eaff)
-  key.intensity=2.2+power*3.7
-  back.intensity=2.3+u.charge.value*4
-  field.rotation.z=reduced?0:.025*sin(.14*arrival)
-  field.position.z=reduced?0:5*(smoothstep(arrival,0,2.2)-1)+.55*u.burst.value
+  const zoom=cam.position.z*Math.tan(cam.fov*PI/360)
+  const scale=Math.min(1,ratio*1.09)
+  const y=-zoom*.41
+  body.visible=reveal>.01
+  body.scale.setScalar(scale*(.79+.05*depart))
+  body.position.set(.058*sin(t*1.12),y+.047*sin(t*1.73)-6*(1-reveal)**2,-burst*.31-4.8*depart)
+  body.rotation.set(.12+.052*burst,.042*sin(t*.66)+.5*depart,.044*sin(t*1.19)-.23*depart)
+  exhaust.scale.z=.12+.48*speed+burst*.93
+  key.intensity=3.4+burst*2.2
+  back.intensity=3.1+speed*2
+  // Each opening is one electrical period apart. The leading coil
+  // brightens ahead of the bow, then passes behind the chase camera.
+  for(const [i,{group,line}] of coils.entries()){
+   const phase=m.phase-i
+   const z=(phase-.63)*21+depart*122
+   group.visible=reveal>.02&&z<7.2&&z> -98
+   group.position.set(0,y,z)
+   group.scale.setScalar((.84+.16*scale)*(1+3*(1-reveal)**2))
+   group.rotation.z=.03*t+i*PI/24
+   if(i===0){
+    line.color.setHex(m.fault?0xff4732:m.fired?(m.burst>0?0xcfffff:0xff522c):aligned(m)?0xffbf52:0x54dfff)
+   }else line.color.setHex(0x3185b9)
+  }
+  flux.visible=burst>.04
+  flux.position.y=y
+  flux.scale.set(.84+.16*scale,.84+.16*scale,-2.8-6*(1-burst))
+  flux.rotation.z=burst*.084
+  field.rotation.z=.023*sin(.14*t)
+  field.position.z=4*(smoothstep(t,0,2.2)-1)
+  sparks.visible=!reduced&&reveal>.05
+  if(sparks.visible){
+   const length=.016+speed*.72+burst*1.63
+   for(let i=0;i<dust.length;i++){
+    const d=dust[i],j=i*6
+    d.z=(d.z+dt*(.32+speed*14+burst*25))%42
+    lines[j]=lines[j+3]=d.x
+    lines[j+1]=lines[j+4]=d.y
+    lines[j+2]=d.z-36
+    lines[j+5]=d.z-36-length
+   }
+   sparks.material.opacity=reveal*(.21+burst*.5)
+   g.attributes.position.needsUpdate=true
+  }
   renderer.render(scene,cam)
  }
 }

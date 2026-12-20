@@ -41,6 +41,7 @@
   "scenes.js",
   "skin.js",
   "soundscape.js",
+  "spacecraft.js",
   "study.js",
   "terrain.js",
   "three.module.js",
