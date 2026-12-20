@@ -59,3 +59,7 @@ Wide 16:9 cinematic photoreal landscape photograph for the background of a kite 
 ## Title screen
 
 `dusk.webp` is an original illustrative Himalayan valley at dusk, generated with OpenAI image generation for the mode picker. It is separate from the terrain rendered during play.
+
+## Aachen
+
+The Katschhof scene draws on [Aachen Cathedral](https://www.aachenerdom.de/en/a-place-of-history/architecture-and-history-of-the-building/), [Rathaus Aachen](https://rathaus-aachen.de/baugeschichte/) and [the square](https://www.aachen-tourismus.de/aachen-entdecken/details/poi/katschhof/). The buildings are original 3D interpretations. The lab and shop locations are fictional. See [town materials](../aachen/town/credits.md) for the CC0 scans.

@@ -1,5 +1,5 @@
 import {companion} from './companion.js?v=35'
-import {roarAtLaunch} from './soundscape.js?v=66'
+import {roarAtLaunch} from './soundscape.js?v=69'
 import {muzzle} from './muzzle.js?v=35'
 import {loadPacked} from './forest-assets.js?v=66'
 import {skin} from './skin.js?v=35'
@@ -354,5 +354,5 @@ export async function createTiger(scene,cam,ground,obstacles){
    old.needsUpdate=true
   }
  }
- return {start,update,wait,shade,reset,place,refineCoat,get position(){return body.position},get heading(){return body.rotation.y},get onTrail(){return onTrail}}
+ return {start,update,wait,shade,reset,place,refineCoat,moveTo(world){world.add(body,bounce)},get position(){return body.position},get heading(){return body.rotation.y},get onTrail(){return onTrail}}
 }

@@ -1,3 +1,4 @@
+import {shoreWalk} from './aachen-route.js'
 import {project,route} from './riverbend.js?v=66'
 import * as T from './three.module.js'
 
@@ -54,6 +55,7 @@ export function trail(z){
 }
 export function trailDistance(x,z){
  const main=mainDistance(x,z)
+ if(z< -95&&z> -105&&x> -40&&x< -4)return Math.min(main,shoreWalk.project(x,z))
  return z< -24&&z> -52&&x<4&&x> -21?Math.min(main,aroundHut.project(x,z)):main
 }
 function mainDistance(x,z){
@@ -87,7 +89,9 @@ export function ground(x,z,offTrail=trailDistance(x,z)){
   const folds=.32*cos(.62*x+.3*z)+.25*sin(.84*x-.28*z)
   const bank=(1.69+folds)*smoothstep(offTrail,1.2,6.4)+.13*max(0,path-x-4)
   const riseAtBend=.86+crest+bank
+  const west=smoothstep(-x,14,26)*smoothstep(-z,80,92)
   rise=lerp(rise,riseAtBend,smoothstep(-z,80,91)*smoothstep(edge,.6,5)*(1-smoothstep(offTrail,11,22)))
+  rise=lerp(rise,4.7+folds+.8*cos(x*.42-z*.65)+.21*max(0,z+91),west)
  }
  if(z< -18&&z> -39&&x> -19){
   // Preserve the height of the ambush clearing. Beyond it, a wooded

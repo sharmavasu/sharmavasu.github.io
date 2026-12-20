@@ -1,6 +1,6 @@
 import * as T from './three.module.js'
-import {trail,ground} from './terrain.js?v=66'
-import {audio,crossingSound,ringTone} from './soundscape.js?v=66'
+import {trail,ground} from './terrain.js?v=69'
+import {audio,crossingSound,ringTone} from './soundscape.js?v=69'
 import {orbit} from './orbit.js?v=66'
 import {launchRun,advance,pulse,repair,aligned,target,tolerance} from './motor.js?v=66'
 
@@ -17,7 +17,7 @@ const shoreStory=[
  'The job meant moving to another part of India, away from his family. You can be quite sure about the work and still wish home were a little nearer.'
 ]
 
-export function lakeChapter({renderer,cam,navigation,tiger,narrator}){
+export function lakeChapter({renderer,cam,navigation,tiger,narrator,onWalk}){
  let render
  const mask=el('immersion'),drive=el('drive'),shore=el('crossing')
  const title=el('drive-title'),tip=el('drive-tip')
@@ -138,8 +138,11 @@ export function lakeChapter({renderer,cam,navigation,tiger,narrator}){
   readouts()
  }
  function fix(){repair(m);engage()}
- el('wade').onclick=el('reconsider').onclick=el('again').onclick=swim
- el('stay').onclick=el('linger').onclick=stay
+ el('wade').onclick=el('again').onclick=swim
+ el('reconsider').onclick=()=>returnToShore()
+ el('stay').onclick=stay
+ function cross(){clear();onWalk()}
+ el('dry-route').onclick=el('to-aachen').onclick=cross
  el('retreat').onclick=el('abort-drive').onclick=()=>returnToShore()
  el('finish-drive').onclick=()=>returnToShore(true)
  el('restore-drive').onclick=fix
@@ -159,13 +162,18 @@ export function lakeChapter({renderer,cam,navigation,tiger,narrator}){
   }
   if(e.repeat)return
   if(e.key==='Escape'){
-   if(state==='choice'||state==='home')stay()
+   if(state==='choice')stay()
+   else if(state==='home'||state==='stay')returnToShore()
    else if(['swim','game','dive','stars'].includes(state))returnToShore(m?.done&&state==='game')
   }else if(e.key==='Enter'){
-   if(['stay','choice','home'].includes(state))swim()
+   if(state==='choice')swim()
+   else if(state==='home'||state==='stay')cross()
    else if(state==='game'&&m.done)returnToShore(true)
    else if(state==='game'&&m.fault)fix()
-  }else if(state==='game'&&m.done&&e.key.toLowerCase()==='r')reset()
+  }else if(e.key.toLowerCase()==='r'){
+   if(state==='game'&&m.done)reset()
+   else if(state==='home')swim()
+  }
  },true)
  function tick(dt,time){
   age+=dt

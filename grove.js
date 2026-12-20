@@ -3,7 +3,7 @@ import {MeshoptDecoder} from './meshopt_decoder.mjs'
 import {loadAsset} from './assets.js'
 import * as T from './three.module.js'
 import {GLTFLoader} from './GLTFLoader.js'
-import {clearing,trailDistance} from './terrain.js?v=66'
+import {clearing,trailDistance} from './terrain.js?v=69'
 
 const gltf=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
 export async function plant(name,index,quality){

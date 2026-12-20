@@ -1,8 +1,8 @@
 import * as T from './three.module.js'
 
-import {trail,aroundHut} from './terrain.js?v=66'
-import {atDistance,bendDistance,project} from './riverbend.js?v=66'
-import {gate,guard} from './portal.js?v=66'
+import {trail,aroundHut} from './terrain.js?v=69'
+import {atDistance,bendDistance,project} from './riverbend.js?v=69'
+import {gate,guard} from './portal.js?v=69'
 import {createQuiz} from './quiz.js?v=66'
 
 const {smoothstep,lerp}=T.MathUtils

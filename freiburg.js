@@ -1,8 +1,8 @@
 import * as T from './three.module.js'
 import {fly,gates,newFlight,point} from './flight.js?v=49'
 import {flightView} from './parafoil.js?v=66'
-import {audio} from './soundscape.js?v=66'
-import {ground,trail} from './terrain.js?v=66'
+import {audio} from './soundscape.js?v=69'
+import {ground,trail} from './terrain.js?v=69'
 
 const {sin,cos,atan2,hypot,PI,min,max}=Math
 const el=id=>document.getElementById(id)

@@ -1,13 +1,13 @@
 #immersion{position:fixed;inset:0;pointer-events:none;z-index:4;background:linear-gradient(#0b5b6e,#032032 40%,#030819)}
-#crossing,#drive{position:fixed;z-index:3;inset:0;pointer-events:none;text-align:center;text-shadow:0 2px 8px #020815cc;color:#fffaef}
-:is(#crossing,#drive) [hidden]{display:none!important}
-:is(#crossing,#drive) button{pointer-events:auto;cursor:pointer;min-height:44px;padding:6px 14px;border:1px solid transparent;border-radius:8px;background:none;color:inherit;font:500 14px system-ui}
-:is(#crossing,#drive) button:hover{background-color:#ffffff20}
-:is(#crossing,#drive) kbd{border:1px solid #ffffff57;border-radius:5px;margin-right:7px;padding:4px 8px;font:500 12px system-ui;color:#ffe6ba}
-#crossing>div{position:absolute;inset:auto 0 0;padding:15vh 4vw max(4vh,16px);background:linear-gradient(transparent,#041017c7 55%,#040d14eb);animation:appear .6s ease-out}
-#crossing p{max-width:690px;margin:0 auto 18px;font:clamp(19px,min(3vh,2.7vw),27px)/1.35 Georgia,serif;text-wrap:balance}
+#crossing,#old-town,#drive{position:fixed;z-index:3;inset:0;pointer-events:none;text-align:center;text-shadow:0 2px 8px #020815cc;color:#fffaef}
+:is(#crossing,#old-town,#drive) [hidden]{display:none!important}
+:is(#crossing,#old-town,#drive) button{pointer-events:auto;cursor:pointer;min-height:44px;padding:6px 14px;border:1px solid transparent;border-radius:8px;background:none;color:inherit;font:500 14px system-ui}
+:is(#crossing,#old-town,#drive) button:hover{background-color:#ffffff20}
+:is(#crossing,#old-town,#drive) kbd{border:1px solid #ffffff57;border-radius:5px;margin-right:7px;padding:4px 8px;font:500 12px system-ui;color:#ffe6ba}
+:is(#crossing,#old-town)>div{position:absolute;inset:auto 0 0;padding:15vh 4vw max(4vh,16px);background:linear-gradient(transparent,#041017c7 55%,#040d14eb);animation:appear .6s ease-out}
+:is(#crossing,#old-town) p{max-width:690px;margin:0 auto 18px;font:clamp(19px,min(3vh,2.7vw),27px)/1.35 Georgia,serif;text-wrap:balance}
 #crossing .choices,#drive-actions,#meters{display:flex;align-items:center;justify-content:center;gap:16px}
-#crossing :is(#wade,#reconsider,#again){background-color:#ffdaa41c;border-color:#ffe2ad77}
+:is(#crossing,#old-town) :is(#wade,#dry-route,#to-aachen,#enter-lab,#wander){background-color:#ffdaa41c;border-color:#ffe2ad77}
 #crossing #paddle{font:15px system-ui;padding-top:6vh}
 #paddle button{margin-left:16px}
 #drive::before{content:"";position:absolute;inset:0;background:linear-gradient(#020515b0,transparent 22%,transparent 63%,#020615ea 97%)}
@@ -34,9 +34,9 @@
 #drive-actions kbd{color:inherit}
 @media(max-width:710px){
  #drive header{top:80px}
- #crossing kbd{display:table;margin:2px auto 5px}
+ :is(#crossing,#old-town) kbd{display:table;margin:2px auto 5px}
  #crossing #paddle button{display:block;margin:7px auto 0}
- :is(#crossing,#drive) button{font-size:13px;padding:4px 9px}
+ :is(#crossing,#old-town,#drive) button{font-size:13px;padding:4px 9px}
 }
 @media(max-height:620px){
  #drive header{top:18px}
@@ -60,7 +60,10 @@
  #console{background:linear-gradient(transparent,#010617bf 25%)}
 }
 @media(pointer:coarse){
- #drive-actions kbd,#crossing kbd{display:none}
- #drive-actions button,#crossing button{border:1px solid #ffffff4f}
+ #drive-actions kbd,:is(#crossing,#old-town) kbd{display:none}
+ #drive-actions button,:is(#crossing,#old-town) button{border:1px solid #ffffff4f}
 }
-@media(prefers-reduced-motion:reduce){#crossing>div{animation:none}#velocity{transition:none}}
+@media(prefers-reduced-motion:reduce){:is(#crossing,#old-town)>div{animation:none}#velocity{transition:none}}
+#old-town #lab-hint{padding-top:3vh;background:none}
+#old-town #reopen-lab,#old-town #town-wait{background:#101912cb;border:1px solid #ffebbd66;border-radius:32px}
+#old-town #town-wait{inset:auto auto 8vh 50%;transform:translateX(-50%);padding:14px 20px;font:500 14px system-ui;white-space:nowrap}

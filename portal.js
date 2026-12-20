@@ -1,6 +1,6 @@
 import * as T from './three.module.js'
 import {grain,V,unlit} from './fabrication.js?v=48'
-import {ground,pass} from './terrain.js?v=66'
+import {ground,pass} from './terrain.js?v=69'
 
 const {sin,cos,PI}=Math
 export const gate=V(pass.x,ground(pass.x,pass.z)+1.34,pass.z)
@@ -85,10 +85,11 @@ export function portal(scene,reduced,origin=gate,rotation=yaw){
   }
   positions.needsUpdate=colors.needsUpdate=true
  }
- function frameExit(camera){
+ function frameExit(camera,aperture){
+  material.uniforms.aperture.value=aperture??0
   camera.updateMatrixWorld()
   const middle=origin.clone().project(camera)
-  offset.set(.5*middle.x,.5*middle.y)
+  offset.set(.5*middle.x,.5*middle.y).multiplyScalar(aperture??1)
  }
  return {render,hide,target,animate,frameExit}
 }

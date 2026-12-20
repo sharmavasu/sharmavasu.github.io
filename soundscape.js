@@ -293,3 +293,19 @@ export function nearbyBagh(dt,distance,pan){
   sound.onended=()=>level.disconnect()
  }
 }
+
+// Inharmonic partials with separate tails give the town bells a bronze ring.
+export function chime(frequency){
+ if(!enabled||!context||document.hidden)return
+ const t=context.currentTime
+ for(const [ratio,volume,tail] of [[.5,.009,4],[1,.02,4.6],[1.194,.008,3],[1.5,.006,2.6],[2.01,.009,2],[2.73,.003,1.2]]){
+  const voice=context.createOscillator(),level=context.createGain()
+  voice.frequency.value=frequency*ratio
+  level.gain.setValueAtTime(0,t)
+  level.gain.linearRampToValueAtTime(volume,t+.016)
+  level.gain.exponentialRampToValueAtTime(.00005,t+tail)
+  voice.connect(level).connect(master)
+  voice.start(t);voice.stop(t+tail)
+  voice.onended=()=>level.disconnect()
+ }
+}

@@ -1,5 +1,5 @@
 import * as T from './three.module.js'
-import {audio} from './soundscape.js?v=66'
+import {audio} from './soundscape.js?v=69'
 
 const {sin,cos,hypot,PI}=Math
 const {clamp,damp}=T.MathUtils
@@ -10,7 +10,7 @@ export function controls(view,cam,ground,obstacles){
  const startZ=Math.max(4.9,4.05/(cam.aspect*Math.tan(cam.fov*PI/360))-2.15)
  const input={x:0,z:Math.min(startZ,10),yaw:0,pitch:-.006}
  let drag,stick,walk=0,eye=1.54,locked=false,sway=0
- let crossing='off'
+ let crossing='off',path=null
  let pastBagh=false,lookDelay=0
  let yaw=0,pitch=input.pitch,turnSpeed=0,tiltSpeed=0,vx=0,vz=0
  const held=(...codes)=>+codes.some(c=>keys.has(c))
@@ -60,6 +60,11 @@ export function controls(view,cam,ground,obstacles){
  function step(dx,dz){
   const {x,z}=input
   let nx=x+dx,nz=z+dz
+  if(path){
+   const next=path(nx,nz,input)
+   input.x=next.x;input.z=next.z
+   return hypot(input.x-x,input.z-z)
+  }
   const depth=ground(nx,nz)
   if(depth<-.46&&crossing!=='swim'){
    // Project the blocked component onto the local shoreline tangent.
@@ -98,6 +103,7 @@ export function controls(view,cam,ground,obstacles){
   // visitor the camera immediately, even on touchscreens.
   const following=follow&&f>0&&Math.abs(r)<.18&&!drag&&!lookDelay
   if(following){
+   if(follow.pitch!=null&&!reduced)pitch=damp(pitch,follow.pitch,2.8,dt)
    const d=follow.yaw-yaw
    yaw+=Math.atan2(sin(d),cos(d))*(1-Math.exp(-3*dt))
   }
@@ -153,11 +159,12 @@ export function controls(view,cam,ground,obstacles){
  }
  function reset(){
   crossing='off'
+  path=null
   pause()
   cam.position.set(0,1.55,Math.min(startZ,10))
   cam.rotation.set(-.006,0,0,'YXZ')
   resume(initialHint)
   pastBagh=false
  }
- return {input,move,resume,pause,reset,setCrossing(mode){crossing=mode}}
+ return {input,move,resume,pause,reset,setPath(fn){path=fn},setCrossing(mode){crossing=mode}}
 }

@@ -1,6 +1,6 @@
 import * as T from './three.module.js'
 import {grain} from './fabrication.js?v=48'
-import {beach,trail} from './terrain.js?v=66'
+import {beach,trailDistance} from './terrain.js?v=69'
 
 const {sin,cos,abs,hypot}=Math
 const {smoothstep}=T.MathUtils
@@ -18,17 +18,17 @@ export function lakeside({scene,ground,rock,rockN,stone,stoneN,batch,add,clumps}
    p.setXYZ(j,x*r,Math.min(y*r,.69+.17*x-.14*z),z*r)
   }
   g.computeVertexNormals()
-  return batch(g,new T.MeshStandardMaterial({map,normalMap:i?rockN:stoneN}),1250,false)
+  return batch(g,new T.MeshStandardMaterial({map,normalMap:i?rockN:stoneN}),1850,false)
  })
- for(let i=0;i<2100;i++){
-  const x=-4.25+(rand()-.5)*34,z=beach(x)+rand()*6.4-1.7
-  const off=abs(x-trail(z))
+ for(let i=0;i<3500;i++){
+  const x=-15+(rand()-.5)*57,z=beach(x)+rand()*6.4-1.7
+  const off=trailDistance(x,z)
   const size=.015+rand()**4*(off>3?.37:.067)
   add(stones[i%2],x,ground(x,z),z,size,size*(.4+.37*rand()),size*.75,rand()*6,tint.setScalar(.62+rand()))
  }
- for(let i=0;i<3200&&clumps.count<clumps.instanceMatrix.count;i++){
-  const x=-4.25+(rand()-.5)*28,z=-96-rand()*7.1
-  if(abs(x-trail(z))<1.45||z<beach(x)+1.25+sin(x*.71))continue
+ for(let i=0;i<5100&&clumps.count<clumps.instanceMatrix.count;i++){
+  const x=-16+(rand()-.5)*51,z=-96-rand()*7.1
+  if(trailDistance(x,z)<1.45||z<beach(x)+1.25+sin(x*.71))continue
   const h=.12+rand()*.38
   add(clumps,x,ground(x,z)-.05,z,h,h*(1+rand()),h,rand()*6,tint.setHSL(.16+rand()*.06,.48,.31+rand()*.15))
  }
@@ -64,7 +64,7 @@ export function lakeside({scene,ground,rock,rockN,stone,stoneN,batch,add,clumps}
   return material
  }
  const trees=batch(foliage,mist(new T.MeshLambertMaterial({color:0x42633b,vertexColors:true,side:T.DoubleSide})),5100,false)
- for(const [cx,cz,w,d,h] of [[-78,-134,52,31,14],[91,-155,62,49,19],[-104,-210,98,49,27],[94,-238,92,53,26],[-9,-262,84,32,9]]){
+ for(const [cx,cz,w,d,h] of [[-106,-134,44,31,14],[91,-155,62,49,19],[-146,-211,59,49,27],[94,-238,92,53,26],[-9,-269,84,32,9]]){
   const height=(x,z)=>{
    const a=x-cx,b=z-cz,r=hypot(a/w,b/d)
    const contour=r+.065*cos(.19*x+.11*z)+.045*sin(.25*z-.06*x)

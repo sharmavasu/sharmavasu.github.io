@@ -1,12 +1,12 @@
 import {quizProgress} from './quiz.js?v=66'
 import {dyno} from './dyno.js?v=48'
 import * as T from './three.module.js'
-import {portal,gate,yaw,revealRadius,enterRadius} from './portal.js?v=66'
+import {portal,gate,yaw,revealRadius,enterRadius} from './portal.js?v=69'
 import {garage} from './garage.js?v=48'
 import {fixture} from './fixture.js?v=48'
 import {assess,spec} from './notch.js?v=48'
 import {joint} from './buggy.js?v=48'
-import {insideGarage,audio,testJoint,rev} from './soundscape.js?v=66'
+import {insideGarage,audio,testJoint,rev} from './soundscape.js?v=69'
 
 const {clamp,lerp,smoothstep}=T.MathUtils
 const {sin,cos,hypot}=Math

@@ -1,4 +1,4 @@
-const chapters=new Map([['forest','Opening scene'],['choice','Meet Bagh'],['quiz','Quiz time'],['garage','Inspired Karters'],['freiburg','Freiburg · Power kite'],['lake','The lake'],['motor','First Job']])
+const chapters=new Map([['forest','Opening scene'],['choice','Meet Bagh'],['quiz','Quiz time'],['garage','Inspired Karters'],['freiburg','Freiburg · Power kite'],['lake','The lake'],['motor','First Job'],['aachen','Aachen · Robotics']])
 
 export function createScenes(jump){
  const nav=document.querySelector('#scene-nav')

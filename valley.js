@@ -87,10 +87,10 @@ float fbm(vec2 p){
  return n;
 }`
 
-export function skyDome(scene){
+export function skyDome(scene,direction=sunlight){
  const sky=new T.Mesh(new T.SphereGeometry(1200,64,40),new T.ShaderMaterial({
   side:T.BackSide,depthWrite:false,
-  uniforms:{sun:{value:sunlight}},
+  uniforms:{sun:{value:direction}},
   vertexShader:`varying vec3 direction;
    void main(){direction=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
   fragmentShader:`varying vec3 direction;uniform vec3 sun;
