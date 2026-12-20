@@ -1,23 +1,24 @@
 import * as T from './three.module.js'
 import {fly,gates,newFlight,point} from './flight.js?v=49'
-import {flightView} from './parafoil.js?v=50'
-import {audio} from './soundscape.js?v=48'
-import {ground,trail} from './terrain.js?v=48'
+import {flightView} from './parafoil.js?v=54'
+import {audio} from './soundscape.js?v=54'
+import {ground,trail} from './terrain.js?v=54'
 
 const {sin,cos,atan2,hypot,PI,min,max}=Math
 const el=id=>document.getElementById(id)
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
 const touch=matchMedia('(pointer:coarse)').matches
-const turnZ=-70.5
+const turnZ=-78.5
 
 // Approach the bend on foot or use the scene menu to meet Bagh here.
-export function freiburg({renderer,cam,navigation,tiger}){
+export function freiburg({renderer,backdrop,cam,navigation,tiger,narrator,leadOut}){
  const panel=el('freiburg'),flight=el('flight'),input=navigation.input
  const initial=new T.Quaternion(),aim=new T.Vector3(),mark=new T.Vector3()
  const held=new Set()
  const turn=new T.Vector3()
- let stage='off',age=0,render,run,box,drag,parked=false
- const airborne=()=>stage==='fly'||stage==='result'
+ const render=flightView(renderer,backdrop)
+ let stage='off',age=0,run,box,drag,parked=false
+ const airborne=()=>stage==='briefing'||stage==='fly'||stage==='result'
  const active=()=>stage!=='off'&&stage!=='past'
  function release(){held.clear();drag=null}
  function show(next){
@@ -26,17 +27,16 @@ export function freiburg({renderer,cam,navigation,tiger}){
   release()
   panel.hidden=!active()
   el('wind-story').hidden=next!=='story'
-  el('course').toggleAttribute('hidden',!airborne())
+  el('course').toggleAttribute('hidden',!airborne()||next==='briefing')
   el('wind-gate').style.display=next==='result'?'none':''
   flight.hidden=next!=='fly'
   el('wind-result').hidden=next!=='result'
  }
  function meet(shortcut=false){
   navigation.pause()
-  render??=flightView(renderer)
   if(shortcut){
    cam.position.set(trail(turnZ),ground(trail(turnZ),turnZ)+1.55,turnZ)
-   tiger.place(trail(-74),-74,-.09)
+   tiger.place(trail(turnZ-3.7)-.5,turnZ-3.7,-.4)
   }
   initial.copy(cam.quaternion)
   age=shortcut?3:0
@@ -45,6 +45,27 @@ export function freiburg({renderer,cam,navigation,tiger}){
   mark.hold=true
   show('turn')
  }
+ function story(){
+  show('remember')
+  narrator.tell([
+   'Listen. Hear the wind in the grass?',
+   'A question about that wind took Vasu to Freiburg for his bachelor’s thesis.',
+   'It was his very first trip to Germany.',
+   'He chose airborne wind energy because it felt like a glimpse of the future.',
+   'A sustainable way to make electricity, and a wonderfully difficult problem to solve. How could he resist?'
+  ],()=>show('story'))
+ }
+ function teach(){
+  audio()
+  run=newFlight()
+  show('briefing')
+  layout()
+  narrator.tell([
+   'See the line running down from the kite? Fly across the wind and the kite pulls hard on that line.',
+   'As the line unwinds, it spins the drum down here. The drum drives a generator.',
+   'Try tracing a figure eight. Keep an eye on the power as you turn.'
+  ],()=>show('fly'))
+ }
  function begin(){
   audio()
   run=newFlight()
@@ -52,18 +73,21 @@ export function freiburg({renderer,cam,navigation,tiger}){
   layout()
  }
  function leave(){
+  const completed=stage==='result'
   show('past')
-  cam.rotation.set(-.11,-.53,0,'YXZ')
-  navigation.resume('Follow Bagh along the trail')
+  cam.rotation.set(-.09,0,0,'YXZ')
+  leadOut('Follow me. It’s quieter under the trees.')
+  if(completed)narrator.say('That was Vasu’s first visit to Germany. It wouldn’t be his last.')
  }
  function back(){stage==='story'||stage==='turn'?leave():show('story')}
  el('land').onclick=el('wind-back').onclick=el('skip-flight').onclick=back
- el('launch').onclick=el('fly-again').onclick=begin
+ el('launch').onclick=teach
+ el('fly-again').onclick=begin
  el('rejoin').onclick=leave
  el('controls-hint').textContent=touch?'Tap or drag to steer':'Drag or use the arrow keys'
  const steerKeys=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyA','KeyS','KeyD']
  window.addEventListener('keydown',e=>{
-  if(!active()||!el('scene-menu').hidden||e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return
+  if(narrator.talking||!active()||!el('scene-menu').hidden||e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return
   if(stage==='fly'&&steerKeys.includes(e.code)){
    e.preventDefault()
    held.add(e.code)
@@ -76,7 +100,7 @@ export function freiburg({renderer,cam,navigation,tiger}){
   if(e.repeat)return
   if(e.key==='Escape')back()
   else if(stage==='result')e.key==='Enter'?leave():begin()
-  else if(stage==='story'&&e.key==='Enter')begin()
+  else if(stage==='story'&&e.key==='Enter')teach()
  },true)
  window.addEventListener('keyup',e=>held.delete(e.code))
  window.addEventListener('blur',release)
@@ -132,7 +156,7 @@ export function freiburg({renderer,cam,navigation,tiger}){
    if(done){
     el('harvest').textContent=wh.toFixed(2)+' Wh generated'
     const minutes=Math.round(wh*60/5)
-    el('high-point').textContent='“The kite pulled the line off the drum and drove the generator up to '+run.peak.toFixed(1)+' kW. That flight could light a 5-watt lamp for about '+minutes+' minutes.”'
+    el('high-point').textContent='“You reached '+run.peak.toFixed(1)+' kW. That flight could light a 5-watt lamp for about '+minutes+' minutes.”'
     show('result')
    }else{
     const g=gates[next],angle=atan2(y-g.y,g.x-x)*180/PI
@@ -171,7 +195,7 @@ export function freiburg({renderer,cam,navigation,tiger}){
   aim.set(pos.x,pos.y-.52,pos.z)
   cam.lookAt(aim)
   if(!reduced)cam.quaternion.slerp(initial,1-T.MathUtils.smoothstep(age,0,1.35))
-  if(stage==='turn'&&parked&&age>1.26)show('story')
+  if(stage==='turn'&&parked&&age>1.26)story()
   return parked?mark:turn
  }
  return {

@@ -1,5 +1,5 @@
 import * as T from './three.module.js'
-import {audio} from './soundscape.js?v=48'
+import {audio} from './soundscape.js?v=54'
 
 const {sin,cos,hypot,PI}=Math
 const {clamp,damp}=T.MathUtils
@@ -10,7 +10,7 @@ export function controls(view,cam,ground,obstacles){
  const startZ=Math.max(4.9,4.05/(cam.aspect*Math.tan(cam.fov*PI/360))-2.15)
  const input={x:0,z:Math.min(startZ,10),yaw:0,pitch:-.006}
  let drag,stick,walk=0,eye=1.54,locked=false,sway=0
- let pastBagh=false
+ let pastBagh=false,lookDelay=0
  let yaw=0,pitch=input.pitch,turnSpeed=0,tiltSpeed=0,vx=0,vz=0
  const held=(...codes)=>+codes.some(c=>keys.has(c))
  const hint=document.querySelector('footer')
@@ -18,12 +18,13 @@ export function controls(view,cam,ground,obstacles){
  hint.textContent=touch?'Left thumb to walk · Right to look':'W A S D to walk　 ·　 Drag to look　 ·　 Shift to run'
  const initialHint=hint.textContent
  onkeydown=e=>{
-  if(locked||!['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','PageUp','PageDown','ShiftLeft','ShiftRight'].includes(e.code))return
+  if(locked||e.repeat||!['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','PageUp','PageDown','ShiftLeft','ShiftRight'].includes(e.code))return
   e.preventDefault();keys.add(e.code);audio()
  }
  onkeyup=e=>keys.delete(e.code)
  onblur=()=>{keys.clear();drag=stick=null;vx=vz=turnSpeed=tiltSpeed=0}
  function look(dx,dy){
+  if(Math.abs(dx)+Math.abs(dy)>.0001)lookDelay=1.15
   yaw-=dx
   pitch=clamp(pitch-dy,-limit,limit)
  }
@@ -74,10 +75,11 @@ export function controls(view,cam,ground,obstacles){
    if(d<r&&d>0){nx=ox+a*r/d;nz=oz+b*r/d}
   }
   input.x=clamp(nx,pastBagh?-22:-16,28)
-  input.z=clamp(nz,pastBagh?-80.2:-18.8,31)
+  input.z=clamp(nz,pastBagh?-83.6:-18.8,31)
   return hypot(input.x-x,input.z-z)
  }
- function move(dt,guide){
+ function move(dt,guide,follow){
+  lookDelay=Math.max(0,lookDelay-dt)
   turnSpeed=damp(turnSpeed,1.96*(held('ArrowLeft')-held('ArrowRight')),24,dt)
   tiltSpeed=damp(tiltSpeed,1.43*(held('PageUp')-held('PageDown')),24,dt)
   look(-turnSpeed*dt,-tiltSpeed*dt)
@@ -90,7 +92,15 @@ export function controls(view,cam,ground,obstacles){
    const gain=clamp((len-5)/45,0,1)/Math.max(1,len)
    f-=stick.dy*gain;r+=stick.dx*gain
   }
-  let speed=(held('ShiftLeft','ShiftRight')?4.45:2.55)/Math.max(1,hypot(f,r))
+  // Ease into bends when following Bagh. Looking or strafing gives the
+  // visitor the camera immediately, even on touchscreens.
+  const following=follow&&f>0&&Math.abs(r)<.18&&!drag&&!lookDelay
+  if(following){
+   const d=follow.yaw-yaw
+   yaw+=Math.atan2(sin(d),cos(d))*(1-Math.exp(-3*dt))
+  }
+  const pace=follow&&f>0?follow.speed:2.55
+  let speed=(held('ShiftLeft','ShiftRight')?4.45:pace)/Math.max(1,hypot(f,r))
   // Ease into the walk while the guide steps out of the greeting pose.
   if(guide&&f>0){
    const forward=(input.x-guide.x)*sin(input.yaw)+(input.z-guide.z)*cos(input.yaw)
@@ -129,7 +139,7 @@ export function controls(view,cam,ground,obstacles){
  function resume(message=''){
   pastBagh=true
   locked=false
-  vx=vz=sway=walk=turnSpeed=tiltSpeed=0
+  vx=vz=sway=walk=turnSpeed=tiltSpeed=lookDelay=0
   yaw=input.yaw=cam.rotation.y
   pitch=input.pitch=cam.rotation.x
   input.x=cam.position.x

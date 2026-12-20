@@ -63,3 +63,33 @@
 #chapter #feedback{margin-bottom:0}
 #chapter #quiz h2{font-size:clamp(19px,2.7vh,25px)}
 @media(max-width:520px){#chapter #answers:not([hidden]){grid-template-columns:1fr}#chapter #quiz-exit{display:block;margin:4px auto 0}}
+#quiz .bagh-remark{
+ display:block;margin:12px auto 0;max-width:48ch;text-wrap:balance;
+ color:#65401f;font:italic clamp(17px,2.3vh,21px)/1.32 Georgia,serif;
+}
+#chapter:has(#quiz.at-desk:not([hidden]))::before{
+ background:linear-gradient(transparent 65%,#090a06e8);
+}
+/* The whole room remains draggable until the book is opened. */
+#chapter #quiz.at-desk:not([hidden]){
+ display:grid;grid-template-columns:auto auto;justify-content:center;gap:9px clamp(10px,3vw,36px);
+ width:96vw;pointer-events:none;padding:3px;margin-bottom:max(16px,4vh);
+ background:none;border:none;outline:none;box-shadow:none;text-shadow:0 2px 8px #000;
+}
+#chapter #quiz.at-desk #round{
+ grid-column:1/-1;color:#fff4d8;font:13px system-ui;text-transform:none;letter-spacing:.04em;
+}
+#chapter #quiz.at-desk :is(#quiz-next,#quiz-exit){
+ background:none;color:#fff9ed;font:15px system-ui;margin:0;padding:0 9px;
+}
+#chapter #quiz.at-desk :is(#quiz-next,#quiz-exit):hover{color:#ffdda3;text-decoration:none}
+#chapter #quiz.at-desk button:focus-visible{outline-color:#ffe1a4;outline-offset:0}
+#chapter #quiz.at-desk kbd{color:#ffe6ba;border-color:#f4dfb483}
+@media(max-width:520px){
+ #chapter #quiz.at-desk :is(#quiz-next,#quiz-exit){padding:0 5px;font-size:14px}
+ #chapter #quiz.at-desk kbd{display:table;margin:2px auto 4px}
+}
+@media(pointer:coarse){
+ #chapter #quiz.at-desk kbd{display:none}
+ #chapter #quiz.at-desk :is(#quiz-next,#quiz-exit){border:1px solid #f4dfb483;border-radius:6px}
+}

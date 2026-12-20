@@ -73,12 +73,11 @@ function powerStation(scene){
  return {stand,drum,lamp}
 }
 
-export function flightView(renderer){
+export function flightView(renderer,backdrop){
  const scene=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,.1,1000)
  cam.position.z=500
- const backdrop=new T.TextureLoader().load('./forest/freiburg.webp',texture=>{scene.background=texture})
  backdrop.colorSpace=T.SRGBColorSpace
- scene.background=new T.Color(0x357fce)
+ scene.background=backdrop
  const sun=new T.DirectionalLight(0xffe6bb,3.3)
  sun.position.set(-5,3,2);scene.add(sun,new T.HemisphereLight(0xf8fbff,0xd0c4af,2.05))
  const wing=new T.Group()

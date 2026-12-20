@@ -1,6 +1,7 @@
 import {loadAsset} from './assets.js'
 import * as T from './three.module.js'
 import {GLTFLoader} from './GLTFLoader.js'
+import {clearing,trailDistance} from './terrain.js?v=54'
 
 const models=['fern_02','shrub_03','nettle_plant','rock_moss_set_01','pine_roots','dead_tree_trunk']
 const gltf=new GLTFLoader()
@@ -24,11 +25,7 @@ async function plant(name,index){
 }
 
 export async function populate({scene,ground,shore,farBank,trail,rand,add,batch}){
- const groups=(await Promise.allSettled(models.map(plant))).map(result=>{
-  if(result.status==='fulfilled')return result.value
-  console.warn('Optional forest detail unavailable',result.reason)
-  return []
- })
+ const groups=await Promise.all(models.map(plant))
  const disturbance={value:0},wind={value:0}
  const [fern,shrub,nettle,moss,roots,log]=groups.map((group,index)=>group.map(mesh=>{
   const m=batch(mesh.geometry,mesh.material,320)
@@ -65,7 +62,17 @@ export async function populate({scene,ground,shore,farBank,trail,rand,add,batch}
   if(!species.length){rand();rand();rand();return}
   const choice=species[Math.floor(rand()*species.length)]
   const color=new T.Color().setScalar(.75+rand()*.62)
-  add(choice,x,ground(x,z)+dy,z,size,size*(.84+.27*rand()),size,angle,color)
+  const height=size*(.84+.27*rand())
+  if(z< -22.5){
+   // Use the actual footprint of each streamed mesh. A large moss
+   // rock can extend two metres from its centre after rotation.
+   const geo=choice.geometry
+   if(!geo.boundingSphere)geo.computeBoundingSphere()
+   const {center,radius}=geo.boundingSphere
+   const reach=size*(radius+Math.hypot(center.x,center.z))
+   if(clearing(x,z,reach)||trailDistance(x,z)<1.14+reach)return
+  }
+  add(choice,x,ground(x,z)+dy,z,size,height,size,angle,color)
  }
  // Rhizomes spread in uneven patches, with a margin of bare soil on the path.
  for(let i=0;i<116;i++){

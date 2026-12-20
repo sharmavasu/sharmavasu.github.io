@@ -1,0 +1,35 @@
+#bagh-lines{
+ position:fixed;inset:auto 0 0;z-index:4;pointer-events:none;
+ padding:16vh 5vw max(4vh,env(safe-area-inset-bottom),16px);
+ text-align:center;color:#fffaf0;text-shadow:0 1px 8px #000b;
+ background:linear-gradient(transparent,#040e0bbc 48%,#050d0cf5);
+}
+#bagh-lines[data-mode=trail]{
+ padding-top:10vh;padding-bottom:7vh;
+ background:linear-gradient(transparent,#08100ba6 60%,#06110cad);
+}
+#bagh-line{max-width:745px;margin:0 auto;font:clamp(19px,min(3vh,2.7vw),28px)/1.34 Georgia,serif;text-wrap:balance}
+#bagh-lines[data-mode=trail] p{font-size:clamp(17px,min(2.6vh,2.5vw),23px)}
+body:has(#bagh-lines:not([hidden])) footer,
+body:has(#bagh-lines[data-mode=conversation]:not([hidden])) :is(#chapter,#story)::before{opacity:0!important}
+
+/* Give the primary action the same emphasis at each stop. */
+:is(#story,#chapter,#workshop,#freiburg) :is(.choices,#bay-copy,.at-desk) button:has(kbd){
+ border-radius:8px;padding:0 13px;font-weight:500;transition:background-color .18s,color .18s;
+}
+:is(#story,#chapter,#workshop,#freiburg) :is(#explore,#resume,#enter-hut,#fabricate,#launch,#rejoin),
+#chapter #quiz.at-desk #quiz-next{
+ color:#fff5dc;background:#f6cf811c;box-shadow:inset 0 0 0 1px #ffdf9e66;
+}
+:is(#story,#chapter,#workshop,#freiburg) :is(.choices,#bay-copy,.at-desk) button:has(kbd):hover{
+ background-color:#f6cf812e;color:#ffdfa1;
+}
+#chapter #quiz:not(.at-desk) #quiz-next kbd{display:inline-block;margin:0 6px 0 0}
+@media(max-width:600px),(max-height:540px){
+ :is(#story,#chapter,#workshop,#freiburg) :is(.choices,#bay-copy,.at-desk) button:has(kbd){
+  padding:5px 8px;font-size:13px;text-wrap:balance;
+ }
+}
+@media(pointer:coarse){
+ #chapter #quiz:not(.at-desk) #quiz-next kbd{display:none}
+}

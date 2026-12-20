@@ -1,6 +1,6 @@
 // Only a fresh press advances the conversation. The key that brought
 // the player into the clearing may still be down when the prompt appears.
-export function conversation(view){
+export function conversation(view,narrator){
  const panel=document.querySelector('#story')
  const copy=panel.querySelector('#copy-email'),email=panel.querySelector('#email')
  const label=copy.querySelector('span')
@@ -30,7 +30,7 @@ export function conversation(view){
  const introduction=panel.querySelector('#introduction')
  const contact=panel.querySelector('#contact')
  let stage='approach',elapsed=0,metAt=Infinity,leftAt=Infinity
- function show(next){
+ function show(next,restoring=false){
   const returning=stage==='contact'&&next==='choice'
   if(panel.contains(document.activeElement))document.activeElement.blur()
   stage=next
@@ -38,8 +38,20 @@ export function conversation(view){
   prompt.hidden=next!=='rise'
   introduction.hidden=next!=='choice'
   contact.hidden=next!=='contact'
-  if(next==='choice'&&!returning)metAt=elapsed
-  if(next==='leaving')leftAt=elapsed
+  if(next==='choice'&&!returning){
+   metAt=elapsed
+   introduction.hidden=true
+   narrator.tell([
+    'Forgive me. I do enjoy making an entrance.',
+    'My name is Bagh. I’ve been expecting you.',
+    'I imagine you’re here to learn a little about Vasu.',
+    'If you’re in a hurry, I do know a shortcut.'
+   ],()=>{introduction.hidden=false})
+  }
+  if(next==='leaving'){
+   leftAt=elapsed
+   if(!restoring)narrator.say('Follow me. We’ll take the path by the river.')
+  }
  }
  function next(){
   if(stage==='rise')show('choice')
@@ -52,9 +64,10 @@ export function conversation(view){
  panel.querySelector('#resume').onclick=next
  panel.querySelector('#close-contact').onclick=()=>show('choice')
  window.addEventListener('keydown',e=>{
-  if(stage==='approach'||stage==='leaving')return
+  if(narrator.talking||stage==='approach'||stage==='leaving')return
   if(e.metaKey||e.ctrlKey||e.altKey||e.isComposing||['Tab','Control','Alt','Meta','Shift','CapsLock'].includes(e.key))return
   if(stage==='contact'&&!['Enter','Escape'].includes(e.key))return
+  if(stage==='choice'&&!['Enter','c','C'].includes(e.key))return
   if(e.target.matches('button,a')&&['Enter',' '].includes(e.key)){
    if(e.repeat)e.preventDefault()
    return
@@ -77,7 +90,7 @@ export function conversation(view){
  function restore(next,t){
   elapsed=t
   metAt=leftAt=Infinity
-  show(next)
+  show(next,true)
   if(['choice','contact','leaving'].includes(next))metAt=t-3
   if(next==='leaving')leftAt=t-2
  }

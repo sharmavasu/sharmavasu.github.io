@@ -1,21 +1,24 @@
-import {freiburg} from './freiburg.js?v=50'
-import {karters} from './karters.js?v=48'
+import {preloadAudio} from './soundscape.js?v=54'
+import {narration} from './narration.js?v=54'
+import {meadow} from './meadow.js?v=54'
+import {freiburg} from './freiburg.js?v=54'
+import {karters} from './karters.js?v=54'
 import {createScenes} from './scenes.js?v=49'
 import {buildHut} from './hut.js?v=35'
-import {firstBend} from './bend.js?v=48'
-import {conversation} from './bagh.js?v=48'
+import {firstBend} from './bend.js?v=54'
+import {conversation} from './bagh.js?v=54'
 import {visibility} from './visibility.js?v=37'
-import {clearing,site,trail,shore,farBank,ground,waterGeometry} from './terrain.js?v=48'
-import {plantForest} from './canopy.js?v=50'
+import {clearing,site,trail,trailDistance,shore,farBank,ground,waterGeometry} from './terrain.js?v=54'
+import {plantForest} from './canopy.js?v=54'
 import {understory} from './understory.js?v=35'
 import {details} from './floor.js?v=35'
 import {atmosphere} from './atmosphere.js?v=48'
-import {controls} from './navigation.js?v=50'
-import {valley,skyDome,surveys,sunlight} from './valley.js?v=37'
+import {controls} from './navigation.js?v=55'
+import {valley,skyDome,surveys,sunlight} from './valley.js?v=54'
 import {woodland,sign,firAtlas} from './woodland.js?v=48'
 import {loadAsset} from './assets.js'
-import {populate} from './grove.js?v=37'
-import {createTiger} from './tiger.js?v=49'
+import {populate} from './grove.js?v=54'
+import {createTiger} from './tiger.js?v=54'
 import * as T from './three.module.js'
 import {Reflector} from './Reflector.js'
 
@@ -35,18 +38,11 @@ const {smoothstep}=T.MathUtils
 let seed=47
 function rand(){seed=seed*16807%2147483647;return seed/2147483647}
 const loader=new T.TextureLoader()
-// Download small material levels first. Keep the texture objects alive so
-// shared materials, shader uniforms and animated surfaces all upgrade in place.
-const obstacles=[],upgrades=[]
+// Fetch each full-resolution asset once. Do not replace textures or
+// introduce new obstacles while the visitor is walking.
+const obstacles=[]
 async function texture(file){
- const mip='forest/mips/'+file.split('.')[0]+'.webp'
- const t=await loadAsset(loader,mip)
- upgrades.push(async()=>{
-  const full=await loadAsset(loader,'forest/'+file)
-  t.dispose()
-  t.image=full.image
-  t.needsUpdate=true
- })
+ const t=await loadAsset(loader,'forest/'+file)
  if(!file.includes("nor_gl"))t.colorSpace=T.SRGBColorSpace
  t.wrapS=t.wrapT=T.RepeatWrapping
  t.anisotropy=8
@@ -60,21 +56,25 @@ const textures=[
  'leaves_forest_ground_nor_gl.jpg','leafy_grass_nor_gl.jpg','ganges_river_pebbles_2k.jpg'
 ]
 const materials=textures.map(texture)
-const tasks=[...materials,texture('study.png'),firAtlas(),surveys(true),
- createTiger(scene,cam,ground,obstacles),
+const tasks=[...materials,texture('study.png'),firAtlas(),surveys(false),
+ createTiger(scene,cam,ground,obstacles),loadAsset(loader,'forest/freiburg.webp'),preloadAudio(),
  Promise.all([materials[5],materials[11]]).then(([wood,grain])=>sign(scene,wood,grain,obstacles,ground))]
 const loading=document.querySelector('#loading')
 const progress=loading.querySelector('progress')
-progress.max=tasks.length+1
+progress.max=tasks.length+5
 progress.value=0
 const [rock,dirt,grass,stone,wood,bark,branch,stoneN,soilN,rockN,barkN,woodN,leaf,leafN,grassN,pebbles,
- study,atlas,terrain,tiger]=await Promise.all(tasks.map(async task=>{
+ study,atlas,terrain,tiger,backdrop]=await Promise.all(tasks.map(async task=>{
  const result=await task
  progress.value++
  return result
 }))
-loading.querySelector('p').textContent='Preparing the trail…'
-await new Promise(resolve=>requestAnimationFrame(resolve))
+async function prepare(message){
+ loading.querySelector('p').textContent=message
+ progress.value++
+ await new Promise(resolve=>requestAnimationFrame(resolve))
+}
+await prepare('Shaping the mountains…')
 function place(geometry,material,x,y,z){
  const m=new T.Mesh(geometry,material)
  m.position.set(x,y,z);scene.add(m)
@@ -85,9 +85,7 @@ scene.background=new T.Color(0x5494d6)
 scene.fog=new T.FogExp2(0x91acc1,.0071)
 
 skyDome(scene)
-const ridgeGroup=new T.Group()
-scene.add(ridgeGroup)
-const releasePreview=valley(ridgeGroup,rock,rockN,shore,farBank,terrain,true)
+valley(scene,rock,rockN,shore,farBank,terrain,false)
 scene.add(new T.HemisphereLight(0xe5f4ff,0xc2af8f,2.34))
 const sun=new T.DirectionalLight(0xffebc7,5.87)
 sun.target.position.set(2,0,-3)
@@ -110,7 +108,7 @@ for(let i=0;i<pos.count;i++){
  pos.setZ(i,z)
  pos.setY(i,ground(x,z))
  field.attributes.uv.setXY(i,x*.37,z*.37)
- const edge=abs(x-trail(z))+.09*sin(z*3.3)+.22*rand()
+ const edge=trailDistance(x,z)+.09*sin(z*3.3)+.22*rand()
  weights.push(smoothstep(edge,.68,1.36))
 }
 field.computeVertexNormals()
@@ -141,6 +139,7 @@ earth.onBeforeCompile=s=>{
   vec2 v=vMapUv;
   float patchiness=sin(v.x*1.24+v.y*.85)+sin(v.y*2.1-v.x*.86)+sin(v.x*3.5+v.y*1.94)*.58;
   float duff=smoothstep(-.9,1.44,patchiness+.93*weight+leaves.g*1.62);
+  duff*=1.-.92*smoothstep(68.,76.,-vMapUv.y/.37);
   vec3 mulch=texture2D(litter,v*.68).rgb;
   diffuseColor.rgb *= mix(soil*1.92,mix(leaves*vec3(.65,1.,.46),mulch*1.15,duff),amount);
  `).replace('#include <normal_fragment_maps>',`
@@ -221,7 +220,9 @@ const rocks=batch(new T.IcosahedronGeometry(1,1),new T.MeshStandardMaterial({map
 for(let i=0;i<3200;i++){
  const z=28-rand()*78,bank=i%2?shore(z):farBank(z)
  const x=bank+rand()*1.6-.8,r=.028+rand()**4*.27
- add(rocks,x,ground(x,z)-.025,z,r,r*(.45+rand()*.5),r*(.6+rand()),rand()*6,new T.Color().setScalar(.7+rand()*2))
+ const h=r*(.45+rand()*.5),d=r*(.6+rand()),angle=rand()*6,shade=.7+rand()*2
+ if(z< -22&&z> -40&&trailDistance(x,z)<1.14+max(r,d))continue
+ add(rocks,x,ground(x,z)-.025,z,r,h,d,angle,new T.Color().setScalar(shade))
 }
 // Tapered grass clumps with darker roots and wind-bent tips.
 const blades=[],shades=[],grassFaces=[]
@@ -258,7 +259,7 @@ clumps.layers.set(1)
 clumps.userData.range=22
 for(let i=0;i<35500;i++){
  const z=25-rand()*61,x=i%3===0?farBank(z)+rand()*14:i%3===1?-18+rand()*20:-5+rand()*7
- const size=rand()*.32+.095,dist=abs(x-trail(z))
+ const size=rand()*.32+.095,dist=trailDistance(x,z)
  if(dist<.74+rand()*.44||ground(x,z)<-.13)continue
  const c=new T.Color().setHSL(.18+rand()*.09,.44+rand()*.32,.24+rand()*.26)
  const turn=rand()*6
@@ -269,14 +270,14 @@ for(let i=0;i<35500;i++){
 const grassSeed=seed
 for(let i=0;i<5400;i++){
  const z=24+rand()*24,x=i%3?shore(z)-rand()*6:farBank(z)+rand()*6
- if(abs(x-trail(z))<.97||ground(x,z)<-.13)continue
+ if(trailDistance(x,z)<.97||ground(x,z)<-.13)continue
  const size=.12+rand()*.29
  if(clearing(x,z))continue
  add(clumps,x,ground(x,z)-.041,z,size,size,size,rand()*6,new T.Color().setHSL(.205+rand()*.05,.63,.31))
 }
 for(let i=0;i<4800;i++){
  const z=-24-rand()*22,x=trail(z)+(rand()-.5)*11
- if(abs(x-trail(z))<.93+rand()*.38||ground(x,z)<-.1)continue
+ if(trailDistance(x,z)<.93+rand()*.38||ground(x,z)<-.1)continue
  const size=.098+rand()*.3
  if(clearing(x,z))continue
  add(clumps,x,ground(x,z)-.036,z,size,size,size,rand()*6,new T.Color().setHSL(.18+rand()*.09,.52,.21+rand()*.18))
@@ -289,7 +290,6 @@ for(let i=0;i<7700;i++){
 }
 seed=grassSeed
 understory({clearing,ground,trail,shore,batch,add,breeze})
-let animateGrove=()=>{}
 details({clearing,ground,trail,rand,batch,add,stone,stoneN})
 // Follow the bends with cobbles and larger exposed boulders.
 const gravel=batch(new T.IcosahedronGeometry(1,1),rocks.material,1600)
@@ -300,18 +300,28 @@ for(let i=0;i<1600;i++){
  add(gravel,x,ground(x,z)-.038,z,r,r*(.52+rand()*.33),r*1.17,rand()*6,new T.Color().setScalar(.81+rand()*2))
 }
 const cabin=buildHut({scene,site,atlas:study,branch,wood,woodN,rock,rockN,stone,stoneN,obstacles})
+await prepare('Growing the forest…')
+const [animateGrove]=await Promise.all([
+ populate({scene,ground,shore,farBank,trail,rand,add,batch}),
+ woodland(scene,ground,obstacles,bark,barkN,atlas)
+])
+await prepare('Preparing the garage and the kite…')
 const scenes=createScenes(jump)
-const story=conversation(renderer.domElement)
+const narrator=narration()
+const story=conversation(renderer.domElement,narrator)
 const navigation=controls(renderer.domElement,cam,ground,obstacles)
 const {input,move,resume}=navigation
-const bend=firstBend(cam,navigation,cabin,ground,tiger)
-const workshop=karters({renderer,scene,cam,navigation,jump,previewTrail})
-const wind=freiburg({renderer,cam,navigation,tiger})
+const bend=firstBend(cam,navigation,cabin,ground,tiger,narrator)
+const workshop=karters({renderer,scene,cam,navigation,jump,previewTrail,narrator,leadOut:bend.leadOut,passBy:bend.passBy})
+workshop.prepare()
+const wind=freiburg({renderer,backdrop,cam,navigation,tiger,narrator,leadOut:bend.leadOut})
+const updateMeadow=meadow(scene)
 const cull=visibility(scene,cam,river)
 const draw=atmosphere(renderer,scene,cam,sun,sunlight)
 const clock=new T.Clock()
 let encounter=false,elapsed=0,focus=0,average=.03,movingUntil=0
 function jump(stage){
+ narrator.reset()
  wind.clear()
  workshop.clear()
  navigation.reset()
@@ -340,6 +350,7 @@ function jump(stage){
  if(stage==='river')resume(matchMedia('(pointer:coarse)').matches?'Left thumb to walk · Right to look':'W A S D to follow Bagh · Drag to look · Shift to run')
  else{
   const mark=bend.restore(stage)
+  if(stage==='portal')workshop.returnToPortal()
   tiger.place(mark.x,mark.z,mark.restYaw)
  }
 }
@@ -374,6 +385,8 @@ jump(scenes.initial)
 scenes.track(scenes.initial)
 function frame(){
  const dt=min(.115,clock.getDelta()),time=clock.elapsedTime
+ narrator.tick(dt)
+ updateMeadow(time,cam.position,!workshop.inside&&!wind.airborne()&&bend.state==='downstream')
  if(wind.airborne()){
   wind.drawFlight(dt,time)
   return
@@ -409,30 +422,10 @@ function frame(){
  draw(focus,time<movingUntil&&(elapsed<1.05||tiger.onTrail))
  renderer.shadowMap.autoUpdate=false
 }
-// Show a usable, fully 3D world before requesting the detailed scans.
+// Initialise shadows, upload textures and draw a culled frame before
+// removing the loading screen. The importing page waits for this module.
+await prepare('Lighting the trail…')
+frame()
+await prepare('Ready to explore')
 frame()
 renderer.setAnimationLoop(frame)
-async function upgradeTerrain(){
- const full=new T.Group()
- valley(full,rock,rockN,shore,farBank,await surveys(false),false)
- scene.add(full)
- releasePreview()
-}
-async function upgradeWoods(){
- await woodland(scene,ground,obstacles,bark,barkN,atlas)
- renderer.shadowMap.needsUpdate=true
-}
-async function upgradeGrove(){
- animateGrove=await populate({scene,ground,shore,farBank,trail,rand,add,batch})
- renderer.shadowMap.needsUpdate=true
-}
-// Limit competing downloads. A failed refinement leaves its first LOD playable.
-async function stream(queue){
- for(const job of queue){
-  try{await job()}
-  catch(error){console.warn('Forest detail unavailable',error)}
- }
-}
-stream([upgradeGrove,upgradeWoods])
-stream([upgradeTerrain])
-stream(upgrades)

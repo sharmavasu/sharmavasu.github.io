@@ -63,8 +63,8 @@ export function skyDome(scene){
 
 export function valley(scene,rock,normal,shore,farBank,[data,summits],preview){
 
- // The local terrain fades into the actual 360-degree Manali elevation grid.
- // Leave a basin for the walkable forest, then steepen the outer ridges.
+ // Cut a basin around the entire walk, including the meadow. A radial
+ // falloff from spawn let the survey grow through the end of the trail.
  const rotation=-1.29
  const size=preview?85:510
  const count=(size+1)**2
@@ -78,7 +78,7 @@ export function valley(scene,rock,normal,shore,farBank,[data,summits],preview){
  const terrain=new T.PlaneGeometry(1020,1020,size,size).rotateX(-Math.PI/2)
  const p=terrain.attributes.position
  for(let i=0;i<p.count;i++){
-  const x=p.getX(i),z=p.getZ(i),r=Math.hypot(x,z)
+  const x=p.getX(i),z=p.getZ(i)
   const y=heights[i]*.01
   const wx=x*Math.cos(rotation)+z*Math.sin(rotation)
   const wz=z*Math.cos(rotation)-x*Math.sin(rotation)
@@ -86,7 +86,9 @@ export function valley(scene,rock,normal,shore,farBank,[data,summits],preview){
   const shoulder=T.MathUtils.smoothstep(angle,.65,1.65)
   const bank=Math.max(shore(wz)-wx,wx-farBank(wz),Math.abs(wz)-92)
   const gorge=T.MathUtils.smoothstep(bank,2,26)
-  p.setY(i,T.MathUtils.lerp(-8,Math.max(-4,y*(.405+.38*shoulder)),gorge*T.MathUtils.smoothstep(r,35,149)))
+  const margin=Math.hypot(Math.max(0,Math.abs(wx-3)-25),Math.max(0,-84-wz,wz-31))
+  const slope=T.MathUtils.smoothstep(margin,19,135)
+  p.setY(i,T.MathUtils.lerp(-8,Math.max(-4,y*(.405+.38*shoulder)),gorge*slope))
  }
  terrain.computeVertexNormals()
  const ridge=new T.Mesh(terrain,new T.ShaderMaterial({
@@ -124,15 +126,22 @@ export function valley(scene,rock,normal,shore,farBank,[data,summits],preview){
     float snow=smoothstep(88.,101.,deposit)*smoothstep(.28,.63,n.y+.21*basin+.27*(chips-.48));
     n=normalize(n+mix(.68,.14,snow)*grain);
     vec3 scree=vec3(.082,.083,.088)*(.24+chips+strata)+albedo*1.15;
-    vec3 woods=vec3(.021,.064,.041)*(.19+chips*1.36+strata);
+    // Low ridges read as overlapping stands of trees, with warmer crowns
+    // on sunlit slopes. Fade fine variation before it aliases in the distance.
+    float distanceToEye=length(cameraPosition-P);
+    float stand=noise2(P.xz*.33+strata*2.);
+    float crown=noise2(uv*vec2(2.7,1.4));
+    float detail=1.-smoothstep(110.,305.,distanceToEye);
+    vec3 woods=mix(vec3(.028,.069,.052),vec3(.081,.125,.054),stand*stand);
+    woods*=(.26+chips+strata)*mix(1.,.39+1.22*crown,detail);
     vec3 land=mix(woods,scree,smoothstep(30.,61.,altitude+19.*(1.-n.y)));
     land=mix(land,vec3(.84,.91,.99),snow);
     float direct=max(0.,dot(sun,n))*rockFace.a;
     float skylight=(.56+.44*n.y-.27*n.x+.17*rockFace.a)*(1.24-.61*basin);
     vec3 lit=land*(vec3(.32,.456,.669)*skylight+vec3(1.59,1.41,1.21)*direct);
     lit+=land*vec3(.41,.356,.292)*max(0.,.36*n.y-.81*n.x+.14*rockFace.a);
-    float distanceToEye=length(cameraPosition-P);
-    float haze=1.-exp(-distanceToEye*.00235*exp(-max(P.y,0.)*.008));
+    float mist=1.-smoothstep(8.,54.,P.y);
+    float haze=1.-exp(-distanceToEye*(.00235+.00135*mist)*exp(-max(P.y,0.)*.008));
     vec3 air=mix(vec3(.161,.268,.406),vec3(.47,.61,.78),smoothstep(145.,545.,distanceToEye));
     gl_FragColor=vec4(mix(lit,air,haze),1.);
     #include <colorspace_fragment>

@@ -26,6 +26,7 @@ export const questions=[
   text:'Cassini traced material in Saturn’s E ring to jets erupting from fractures nicknamed “tiger stripes”. Near the south pole of which moon are they found?',
   options:['Enceladus','Tethys','Mimas','Dione'],
   why:'The jets carry ice and water vapour from a saltwater ocean beneath the moon’s frozen crust. Some of that ice escapes into the ring.',
+  bagh:'Tiger stripes on a moon? Apparently, my influence extends considerably further than I thought.',
   source:'https://science.nasa.gov/mission/cassini/science/enceladus/'
  },
  {
@@ -37,6 +38,15 @@ export const questions=[
  }
 ]
 const total=questions.length
+let progress=null
+export function quizProgress(){return progress}
+
+function reaction(score){
+ if(score===total)return 'Five out of five? I’m beginning to think you two should have met sooner.'
+ if(score>=3)return 'Impressive. I suspect Vasu would have offered you a place in his quiz club.'
+ return 'Well, we’ve both learnt something today. That’s rather the point, wouldn’t you say?'
+}
+
 function newRound(){
  const order=questions.map(q=>{
   const ids=q.options.map((_,i)=>i)
@@ -66,8 +76,14 @@ export function createQuiz(exit){
  const el=id=>document.getElementById(id)
  const panel=el('quiz'),answers=el('answers'),note=el('feedback'),next=el('quiz-next')
  const key='journey.world-quiz.1'
- let run=loadRound(key)
+ let run=loadRound(key),atDesk=false
+ function remember(){
+  const answered=run.picks.length
+  progress=answered?{score:run.picks.filter(id=>id===0).length,answered,total,completed:answered===total}:null
+ }
+ remember()
  function save(){
+  remember()
   try{localStorage.setItem(key,JSON.stringify(run))}catch{}
  }
  function choose(slot){
@@ -76,19 +92,37 @@ export function createQuiz(exit){
   save()
   draw()
  }
+ function remark(text){
+  const voice=document.createElement('span')
+  voice.className='bagh-remark'
+  voice.textContent='“'+text+'”'
+  note.append(voice)
+ }
  function draw(){
   const {index,picks}=run
   const picked=picks[index],answered=picked!==undefined,done=index===total
-  const score=picks.filter(id=>id===0).length
+  const score=progress?.score??0
+  if(panel.contains(document.activeElement))document.activeElement.blur()
   answers.replaceChildren()
+  note.textContent=''
   panel.scrollTop=0
-  answers.hidden=done
-  next.hidden=!done&&!answered
-  el('quiz-exit').innerHTML='<kbd>'+(done?'Enter':'Esc')+'</kbd> Continue the journey'
+  panel.className=atDesk?'at-desk':''
+  el('question').hidden=atDesk
+  answers.hidden=atDesk||done
+  next.hidden=!atDesk&&!done&&!answered
+  const leave=el('quiz-exit')
+  if(atDesk){
+   el('round').textContent='Drag to look around'
+   const action=done?'View your score':picks.length?'Resume the quiz':'Start the quiz'
+   next.innerHTML='<kbd>Enter</kbd> '+action
+   leave.innerHTML='<kbd>Esc</kbd> Rejoin Bagh'
+   return
+  }
+  leave.innerHTML=done?'<kbd>Enter</kbd> Continue the journey':'<kbd>Esc</kbd> Leave the quiz'
   if(done){
    el('round').textContent='Final score'
    el('question').textContent=score+' out of '+total
-   note.textContent='Vasu founded the quiz club at his school. With a score like that, you’d fit right in.'
+   remark(reaction(score))
    next.textContent='Play again'
    return
   }
@@ -107,10 +141,18 @@ export function createQuiz(exit){
    }
    answers.append(button)
   })
-  note.textContent=answered?(picked===0?'Correct. ':'The answer was '+q.options[0]+'. ')+q.why:''
-  next.textContent=index+1===total?'See score →':'Next question →'
+  if(answered){
+   note.textContent=(picked===0?'Correct. ':'The answer was '+q.options[0]+'. ')+q.why
+   if(q.bagh)remark(q.bagh)
+  }
+  next.innerHTML='<kbd>Enter</kbd> '+(index+1===total?'See score':'Next question')
  }
  function advance(){
+  if(atDesk){
+   atDesk=false
+   draw()
+   return
+  }
   if(run.index===total)run=newRound()
   else if(run.picks.length>run.index)run.index++
   else return
@@ -120,10 +162,19 @@ export function createQuiz(exit){
  next.onclick=advance
  el('quiz-exit').onclick=exit
  return {
-  show(visible){panel.hidden=!visible;if(visible)draw()},
+  get atDesk(){return atDesk},
+  show(visible,arriving=false){
+   atDesk=visible&&arriving
+   panel.hidden=!visible
+   if(visible)draw()
+  },
   key(value){
-   if(value==='Enter')run.index===total?exit():advance()
-   if(/^[1234]$/.test(value))choose(Number(value)-1)
+   if(panel.hidden)return
+   if(value==='Enter'){
+    if(!atDesk&&run.index===total)exit()
+    else advance()
+   }
+   if(!atDesk&&/^[1234]$/.test(value))choose(Number(value)-1)
   }
  }
 }

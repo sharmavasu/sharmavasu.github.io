@@ -9,7 +9,13 @@
 #workshop button{color:inherit;background:none;border:none;font:500 15px system-ui;padding:0 12px;min-height:44px;text-shadow:inherit;border-radius:6px}
 #workshop button:hover{color:#ffcd83}
 #workshop kbd{display:inline-block;border:1px solid #f4dfb483;border-radius:5px;padding:4px 9px;margin-right:7px;font:500 12px system-ui;color:#ffe6ba}
-#workshop #step-through{position:absolute;bottom:8%;left:50%;transform:translateX(-50%);border:1px solid #ffce7c75;background:#0f140fda;padding:0 18px;white-space:nowrap}
+#portal-choices:not([hidden]){
+ position:absolute;bottom:0;left:0;right:0;display:flex;align-items:center;justify-content:center;
+ padding:12vh 4vw max(5vh,16px);gap:12px;background:linear-gradient(transparent,#081109e6);
+}
+#workshop #step-through{border:1px solid #ffce7c80;background:#ffce7c1a}
+@media(max-width:600px){#portal-choices kbd{display:table;margin:0 auto 3px}}
+@media(pointer:coarse){#workshop #portal-choices kbd{display:none}#pass-by{border:1px solid #ffffff66}}
 #workshop #inspection{position:absolute;inset:0;background:linear-gradient(#05131cef,#05131cac 20%,transparent 33%,transparent 49%,#06131de6 81%)}
 #inspection header{position:absolute;top:max(78px,11vh);width:100%;text-shadow:0 1px 6px #0a1119}
 #inspection h2{font:normal clamp(22px,3.55vh,32px) Georgia,serif;margin:6px auto}

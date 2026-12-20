@@ -1,19 +1,20 @@
+import {quizProgress} from './quiz.js?v=54'
 import {dyno} from './dyno.js?v=48'
 import * as T from './three.module.js'
-import {portal,gate,yaw,revealRadius,enterRadius} from './portal.js?v=48'
+import {portal,gate,yaw,revealRadius,enterRadius} from './portal.js?v=54'
 import {garage} from './garage.js?v=48'
 import {fixture} from './fixture.js?v=48'
 import {assess,spec} from './notch.js?v=48'
 import {joint} from './buggy.js?v=48'
-import {insideGarage,audio,testJoint,rev} from './soundscape.js?v=48'
+import {insideGarage,audio,testJoint,rev} from './soundscape.js?v=54'
 
 const {clamp,lerp,smoothstep}=T.MathUtils
 const {sin,cos,hypot}=Math
 const V=T.Vector3
-export function karters({renderer,scene,cam,navigation,jump,previewTrail}){
+export function karters({renderer,scene,cam,navigation,jump,previewTrail,narrator,leadOut,passBy}){
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
  const el=id=>document.getElementById(id)
- const panel=el('workshop'),entry=el('step-through'),bay=el('bay-copy'),bench=el('inspection')
+ const panel=el('workshop'),entry=el('portal-choices'),bay=el('bay-copy'),bench=el('inspection')
  const diameter=el('cutter'),lean=el('lean'),status=el('verdict')
  const test=el('trial'),reset=el('reset-cut'),start=el('fabricate')
  const canvas=renderer.domElement
@@ -22,6 +23,7 @@ export function karters({renderer,scene,cam,navigation,jump,previewTrail}){
  let room,jig,ring,stage='off',age=0,opened=0,azimuth=0,elevation=0,drag
  const swap=el('swap-car'),leave=el('leave-bay')
  const exitCenter=new V(2.43,1.35,-.42)
+ let milestone=0
  let tuned=false,lastTime=0,exitDelay=0
  const engine=dyno({el,rev,reduced,record:()=>{tuned=true},complete(){
   formula=false
@@ -60,18 +62,18 @@ export function karters({renderer,scene,cam,navigation,jump,previewTrail}){
  function describe(){
   const overview=stage==='pair',done=stage==='done'
   el('challenges').hidden=!overview
-  leave.innerHTML=overview?'<kbd>Esc</kbd> Back to the trail':'<kbd>Esc</kbd> View both cars'
+  leave.innerHTML=overview?'<kbd>Esc</kbd> Back to the portal':'<kbd>Esc</kbd> View both cars'
   start.innerHTML='<kbd>Enter</kbd> Continue the journey'
   swap.textContent=overview?'Inspect buggy':formula?'View buggy':'View Formula Student'
   const title=el('bay-title'),text=el('bay-text')
   if(overview){
    title.textContent='Inspired Karters'
-   text.textContent='Vasu and his teammates built cars from the ground up. Which one would you like to work on?'
+   text.textContent='“Vasu and his teammates would work from dusk till dawn, checking every last part until it worked just as it should. And they call me nocturnal.”'
    return
   }
   if(done){
    title.textContent=installed&&tuned?'Both cars are ready':installed?'A perfect fit':'Engine tuned'
-   text.textContent=(installed&&tuned?'The brace fits and the engine is tuned.':installed?'The brace sits flush against the roll cage.':'The engine passed its dyno run.')+' Bagh is waiting on the other side.'
+   text.textContent=(installed&&tuned?'The brace fits and the engine is tuned.':installed?'The brace sits flush against the roll cage.':'The engine passed its dyno run.')+' Bagh is waiting for you beyond the portal.'
    return
   }
   title.textContent=formula?'Formula Student':'All-terrain buggy'
@@ -100,9 +102,11 @@ export function karters({renderer,scene,cam,navigation,jump,previewTrail}){
   exitRing?.hide()
   insideGarage(false)
   opened=0
+  milestone=0
   show('off')
  }
  function enter(direct=false){
+  narrator.clear()
   prepare()
   navigation.pause()
   ring.hide()
@@ -123,7 +127,13 @@ export function karters({renderer,scene,cam,navigation,jump,previewTrail}){
   from.copy(cam.position);heading.copy(cam.quaternion)
   show('cross')
  }
- entry.onclick=()=>approach()
+ el('step-through').onclick=approach
+ function bypass(){
+  if(stage!=='path')return
+  clear()
+  passBy()
+ }
+ el('pass-by').onclick=bypass
  function refresh(){
   trial=null
   jig.shape(+diameter.value,+lean.value)
@@ -216,7 +226,7 @@ export function karters({renderer,scene,cam,navigation,jump,previewTrail}){
  start.onclick=primary
  test.onclick=fit
  function back(){
-  if(stage==='pair')jump('beyond')
+  if(stage==='pair')jump('portal')
   else if(stage==='bench'||stage==='dyno'||stage==='intro'||stage==='done'){
    exitRing?.hide()
    overview()
@@ -233,9 +243,9 @@ export function karters({renderer,scene,cam,navigation,jump,previewTrail}){
    if(!e.repeat)e.key==='1'?profile():tune()
    return
   }
-  if(e.key==='Escape'&&inBay()){
+  if(e.key==='Escape'){
    e.preventDefault()
-   if(!e.repeat)back()
+   if(!e.repeat)stage==='path'?bypass():back()
   }else if(e.key==='Enter'&&!e.target.matches('button,a')){
    e.preventDefault()
    if(e.repeat)return
@@ -341,7 +351,11 @@ export function karters({renderer,scene,cam,navigation,jump,previewTrail}){
      camera.fov=lerp(exitFov,cam.fov,smoothstep(f,0,.86))
      if(camera.position.z-exitCenter.z<.14){
       clear()
-      navigation.resume('Follow Bagh along the trail')
+      leadOut('Follow me. Can you feel the wind picking up?')
+      if(installed||tuned)narrator.say(installed&&tuned?'A brace that fits and an engine that sings. You’ve earned a walk in the sunshine.':
+       tuned?'I heard that engine all the way out here. Quite a tune you found.':
+       'That brace of yours fits beautifully. Vasu would have checked it once more, of course.')
+      else narrator.say('His next adventure would take him a long way from home.')
       return
      }
     }
@@ -373,6 +387,17 @@ export function karters({renderer,scene,cam,navigation,jump,previewTrail}){
   }
   // Hide the destination until the player has followed Bagh past the bend.
   const distance=hypot(cam.position.x-gate.x,cam.position.z-gate.z)
+  if(!milestone&&distance<21){
+   const round=quizProgress()
+   milestone=1
+   if(round?.completed)narrator.say(round.score===5?'Five out of five, and you’re still curious. I like that.':
+    'You remember the Grand Prix question? Vasu had a few more questions about cars.')
+   else narrator.say('For a while, Vasu was quite happy figuring out how things worked.')
+  }
+  if(milestone===1&&distance<14){
+   milestone=2
+   narrator.say('Eventually, he wanted to build a car of his own.')
+  }
   if(!opened&&distance>revealRadius)return false
   prepare()
   opened+=dt
@@ -383,12 +408,34 @@ export function karters({renderer,scene,cam,navigation,jump,previewTrail}){
    cam.quaternion.copy(heading).slerp(toward,smoothstep(t,0,.68))
    if(hypot(cam.position.x-gate.x,cam.position.z-gate.z)<.12){enter();view(dt,time);return true}
   }else{
-   if(distance<enterRadius&&stage!=='path')show('path')
+   if(distance<enterRadius&&milestone===2){
+    milestone=3
+    navigation.pause()
+    narrator.tell([
+     'While studying mechanical engineering, Vasu found a team that built cars from the ground up.',
+     'They called themselves the Inspired Karters.',
+     'Come. I think you’ll like this one.'
+    ],()=>navigation.resume())
+   }
+   if(!narrator.talking&&distance<enterRadius&&stage!=='path')show('path')
    if(stage==='path'&&distance>=enterRadius)show('off')
    if(distance<1.65)approach()
   }
   ring.render(cam,room,time,reduced?1:smoothstep(opened,.12,1.32))
   return false
  }
- return {tick,clear,enter,get inside(){return inBay()},get crossing(){return stage==='cross'}}
+ function returnToPortal(){
+  prepare()
+  milestone=3
+  opened=1.32
+  show('path')
+ }
+ return {tick,clear,enter,returnToPortal,
+  prepare(){
+   prepare()
+   jig=fixture(room.env)
+   room.frameCars(room.camera,cam.aspect)
+   room.draw()
+  },
+  get inside(){return inBay()},get crossing(){return stage==='cross'}}
 }

@@ -7,8 +7,17 @@ const audioLoader={async loadAsync(url){
  if(!response.ok)throw new Error('Audio request failed')
  return response.arrayBuffer()
 }}
+const clips=new Map()
+function clip(file){
+ if(!clips.has(file))clips.set(file,loadAsset(audioLoader,'./forest/'+file))
+ return clips.get(file)
+}
+// Fetch now, create the AudioContext only on a user gesture.
+export function preloadAudio(){
+ return Promise.all(['roar.wav','canopy.mp3'].map(clip))
+}
 async function sample(file){
- return context.decodeAudioData(await loadAsset(audioLoader,'./forest/'+file))
+ return context.decodeAudioData(await clip(file))
 }
 function start(){
  context=new AudioContext()
@@ -175,4 +184,37 @@ export function rev(seconds){
   volume.gain.cancelScheduledValues(context.currentTime)
   volume.gain.setTargetAtTime(0,context.currentTime,.038)
  }
+}
+
+// The same passing gust that bends the meadow lifts the sound of the grass.
+// Filter out sub-bass rumble and bright hiss, and keep this under master mute.
+let meadowBus
+export function meadowWind(amount){
+ if(!context)return
+ if(!amount||indoors||!enabled){
+  if(!meadowBus)return
+  const {noise,level}=meadowBus
+  level.gain.setTargetAtTime(0,context.currentTime,.12)
+  noise.stop(context.currentTime+.9)
+  noise.onended=()=>level.disconnect()
+  meadowBus=null
+  return
+ }
+ if(!meadowBus){
+  const buffer=context.createBuffer(2,context.sampleRate*3,context.sampleRate)
+  for(let channel=0;channel<2;channel++){
+   const data=buffer.getChannelData(channel)
+   for(let i=0;i<data.length;i++)data[i]=2*Math.random()-1
+  }
+  const noise=context.createBufferSource(),level=context.createGain()
+  noise.buffer=buffer;noise.loop=true
+  const low=context.createBiquadFilter(),high=context.createBiquadFilter()
+  low.type='lowpass';low.frequency.value=720;low.Q.value=-4
+  high.type='highpass';high.frequency.value=120
+  level.gain.value=0
+  noise.connect(low).connect(high).connect(level).connect(master)
+  noise.start()
+  meadowBus={noise,level}
+ }
+ meadowBus.level.gain.setTargetAtTime(.066*amount,context.currentTime,.35)
 }

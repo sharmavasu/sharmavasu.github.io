@@ -1,3 +1,4 @@
+import {trailDistance} from './terrain.js?v=54'
 import * as T from './three.module.js'
 const {sin,cos,PI}=Math
 const V=T.Vector3
@@ -215,8 +216,9 @@ export function plantForest({clearing,shadeRoots,trail,atlas,scene,bark,barkN,br
   const a=rand()*PI*2,w=h/12*(.85+rand()*.25)
   const matrix=new T.Matrix4().makeRotationY(a).scale(new V(w,h/12,w))
   const color=new T.Color().setHSL(.18+rand()*.19,.055+rand()*.17,.53+rand()*.26)
-  if(clearing(x,z,1.6)||(z< -29&&z> -36&&Math.abs(x-trail(z))<3.6))return
-  if(z< -51&&z> -86&&Math.abs(x-trail(z))<3.3)return
+  if(clearing(x,z,1.6)||(z< -18&&z> -37&&trailDistance(x,z)<(h<5?1.64:2.28)))return
+  if(z< -68&&z> -85&&Math.abs(x-trail(z))<3.4+3.2*T.MathUtils.smoothstep(-z,68,73))return
+  if(z< -51&&z> -90&&Math.abs(x-trail(z))<(z< -80?4.35:3.3))return
   shadeRoots(x,z,w)
   const bury=near?.17:Math.max(.27,.48*w)+.78*T.MathUtils.smoothstep(Math.abs(z),36,63)
   const base=Math.min(ground(x,z),ground(x+.18*w,z),ground(x-.18*w,z),ground(x,z-.27*w),ground(x,z+.27*w))
@@ -246,10 +248,13 @@ export function plantForest({clearing,shadeRoots,trail,atlas,scene,bark,barkN,br
   if(Math.abs(x-trail(z))<1.6||ground(x,z)<-.1)continue
   plant(x,z,7+rand()*13,false)
  }
- // Screen the cottage from the first stretch. The path slips past
- // the right-hand shoulder of these two firs at the turn.
- plant(-4.97,-25.8,12,true)
- plant(-6.17,-26.86,15,true)
+ // Anchor the two spurs framing the river bend. Keep the outer
+ // bank open at the headland so the water comes back into view.
+ for(const tree of [
+  [-6.17,-26.86,15],[-1.32,-25.58,12],[1.48,-26.13,8],[4.4,-27.1,13],
+  [6.23,-26.2,9],[7.8,-28.5,11],[4.32,-34.12,10],[1.42,-33.57,13],
+  [-1.2,-33.74,9],[-3,-34.55,12],[2.93,-20.67,8],[8.87,-21.33,10]
+ ])plant(...tree,true)
  // The pass is now walkable. Frame it with small groups on the uphill
  // side and leave gaps between the riverside firs for the mountain view.
  for(const [z,offset,height] of [
@@ -263,9 +268,33 @@ export function plantForest({clearing,shadeRoots,trail,atlas,scene,bark,barkN,br
  }
  // Shelter the path beyond the kite flight while keeping the river in view.
  for(const [z,offset,h] of [
-  [-76.2,-5.1,12],[-77.8,5.2,13],[-80,-4.8,8],[-82,6.7,11],[-85,-4.2,12],
-  [-86.7,-1.9,10],[-87.8,2.7,9],[-89,1,13],[-90,-5,16],[-91,4,15]
+  [-76.2,-7.4,12],[-82,6.7,11],[-85,-6.2,12],
+  [-86.7,-5.25,9],[-87.8,6.1,10],[-89,7.3,13],[-90,-7,16],[-91,6.5,15]
  ])plant(trail(z)+offset,z,h,false)
+ // Irregular cohorts of young firs under the taller trunks. Leave the
+ // launch hollow and the outside bank of the river free of saplings.
+ for(const tree of [
+  [-4.21,-24.56,4.1],[-2.72,-24.18,2.6],[-1.96,-24.57,3.7],
+  [-.17,-23.88,3.4],[.94,-24.76,4.2],[2.8,-24.71,2.5],
+  [3.64,-25.56,3.8],[4.9,-25.22,2.1],[6.66,-25.6,3.4],
+  [8.46,-26.2,3.7],[9.39,-26.93,2.3],[9.62,-28.19,3.8],
+  [8.53,-29.92,2.6],[5.13,-29.57,3.6],[2.31,-28.8,3.8],
+  [.77,-28.28,2.5],[-1.83,-27.81,3.6],[-3.5,-27.3,3],
+  [3.08,-33.55,4.4],[2.38,-33.05,3.1],[.27,-32.46,4.4],
+  [-.83,-32.33,3.2],[-1.97,-32.1,3.7],[-3.2,-31.64,2.3]
+ ])plant(...tree,false)
+ // Stagger tall crowns, saplings and broken gaps across the far saddle.
+ // Keep the sightline to Bagh clear until the trail curves away.
+ for(const tree of [
+  [-22,-88,11],[-20,-90,13],[-16.5,-91.4,6],[-12.8,-93.5,12],
+  [-14.4,-92.6,4.7],[-12.2,-92.2,3.1],[-10.6,-94,6.9],[-17.4,-95,17],
+  [-8.3,-95.4,9],[-7.1,-96.8,3.8],[-1.1,-94.2,5.8],[.1,-93,11],
+  [1.9,-89.2,13],[3.1,-95,7.6],[4.3,-90,8.5],[6.7,-92.6,14]
+ ])plant(...tree,false)
+ for(let i=0;i<44;i++){
+  const x=-32+rand()*43,z=-95-rand()*5.5
+  if(Math.abs(x-trail(z))>1.7)plant(x,z,5+rand()*11,false)
+ }
  for(const [index,trees] of groups){
   const [wood,sprays,tips,sprigs]=buildTree(index,index<6)
   for(const [geo,material] of [[wood,trunk],[sprays,canopy],[tips,newGrowth],[sprigs,detail]]){

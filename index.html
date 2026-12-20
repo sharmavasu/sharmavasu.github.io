@@ -31,9 +31,10 @@ button:focus-visible{outline:2px solid white;outline-offset:3px}
 button[aria-pressed=false] .waves,button[aria-pressed=true] .muted{display:none}
 </style>
 <link rel="stylesheet" href="./bagh.css?v=48">
-<link rel="stylesheet" href="./chapters.css?v=48">
-<link rel="stylesheet" href="./karters.css?v=48">
-<link rel="stylesheet" href="./freiburg.css?v=50">
+<link rel="stylesheet" href="./chapters.css?v=54">
+<link rel="stylesheet" href="./karters.css?v=54">
+<link rel="stylesheet" href="./freiburg.css?v=54">
+<link rel="stylesheet" href="./narration.css?v=54">
 <link rel="license" href="./forest/credits.md">
 <div id="veil"></div>
 <footer></footer>
@@ -61,12 +62,14 @@ button[aria-pressed=false] .waves,button[aria-pressed=true] .muted{display:none}
  </button>
  <div id="scene-menu" hidden></div>
 </nav>
-<div id="words">“Rise my friend.”</div>
+<div id="words">“Rise, my friend.”</div>
+<section id="bagh-lines" aria-label="Bagh" hidden>
+ <p id="bagh-line" aria-live="polite" aria-atomic="true"></p>
+</section>
 <div id="story" aria-live="polite">
  <button id="prompt" hidden>Press any key to continue.</button>
  <section id="introduction" aria-label="Bagh" hidden>
-  <p>Welcome, my friend. I’m <em>Bagh</em>. If you’re here to find Vasu, I know a shortcut.</p>
-  <p>I can give you his contact details, or you can follow me along the river to the hut. Vasu left a quiz there for you.</p>
+  <p>You can contact Vasu now, or come with me. I’ll show you where his journey began.</p>
   <div class="choices">
    <button id="details"><kbd>C</kbd> Contact Vasu</button>
    <button id="explore"><kbd>Enter</kbd> Continue the journey</button>
@@ -92,10 +95,10 @@ button[aria-pressed=false] .waves,button[aria-pressed=true] .muted{display:none}
 </div>
 <div id="chapter" aria-live="polite" hidden>
  <section id="invitation" aria-label="The mountain hut" hidden>
-  <p>“Vasu grew up in these mountains. His curiosity won him many a quiz. How would you fare in a round of five?”</p>
+  <p>“Tell me, how do you think you would have fared against him?”</p>
   <div class="choices">
-   <button id="enter-hut"><kbd>Enter</kbd> Start the quiz</button>
-   <button id="keep-walking"><kbd>Esc</kbd> Keep exploring</button>
+   <button id="enter-hut"><kbd>Enter</kbd> Enter the hut</button>
+   <button id="keep-walking"><kbd>Esc</kbd> Walk around the hut</button>
   </div>
  </section>
  <section id="quiz" aria-label="Vasu’s quiz" hidden>
@@ -104,11 +107,14 @@ button[aria-pressed=false] .waves,button[aria-pressed=true] .muted{display:none}
   <div id="answers"></div>
   <p id="feedback"></p>
   <button id="quiz-next" hidden>Next question →</button>
-  <button id="quiz-exit"><kbd>Esc</kbd> Continue the journey</button>
+  <button id="quiz-exit"><kbd>Esc</kbd> Leave the quiz</button>
  </section>
 </div>
 <div id="workshop" hidden>
- <button id="step-through" hidden><kbd>Enter</kbd> Step through the portal</button>
+ <div id="portal-choices" class="choices" hidden>
+  <button id="step-through"><kbd>Enter</kbd> Enter the garage</button>
+  <button id="pass-by"><kbd>Esc</kbd> Follow Bagh to the meadow</button>
+ </div>
  <section id="bay-copy" hidden aria-live="polite">
   <div class="overline">Bachelor’s in Mechanical Engineering</div>
   <h2 id="bay-title">Inspired Karters</h2>
@@ -119,7 +125,7 @@ button[aria-pressed=false] .waves,button[aria-pressed=true] .muted{display:none}
    <button id="choose-dyno"><kbd>2</kbd> Tune the Formula Student car</button>
   </div>
   <button id="fabricate"><kbd>Enter</kbd> Profile the tube</button>
-  <button id="leave-bay"><kbd>Esc</kbd> Back to the trail</button>
+  <button id="leave-bay"><kbd>Esc</kbd> Back to the portal</button>
  </section>
  <section id="dyno" aria-label="Formula Student engine tuning" hidden>
   <header><div class="overline">Inspired Karters &nbsp; · &nbsp; Formula Student</div>
@@ -186,11 +192,11 @@ button[aria-pressed=false] .waves,button[aria-pressed=true] .muted{display:none}
 </div>
 <div id="freiburg" hidden>
  <section id="wind-story" aria-label="Bagh’s story" hidden>
-  <p>“Feel that breeze? It took Vasu all the way to Freiburg on his first trip to Germany.</p>
-  <p>For his bachelor’s thesis, he studied <em>airborne wind energy</em>. Can you fly a kite in a figure eight and get the generator turning?”</p>
+  <p>“Could a kite high above us generate electricity?”</p>
+  <p>“Come. I’ll show you what Vasu was working on.”</p>
   <div class="choices">
    <button id="launch"><kbd>Enter</kbd> Fly the kite</button>
-   <button id="skip-flight"><kbd>Esc</kbd> Keep exploring</button>
+   <button id="skip-flight"><kbd>Esc</kbd> Follow Bagh onward</button>
   </div>
  </section>
  <svg id="course" hidden aria-hidden="true">
@@ -211,12 +217,13 @@ button[aria-pressed=false] .waves,button[aria-pressed=true] .muted{display:none}
    <div id="steer">Fly through the gold rings</div>
    <div id="controls-hint">Drag or use the arrow keys</div>
   </div>
-  <button id="land"><kbd>Esc</kbd> Back to Bagh</button>
+  <button id="land"><kbd>Esc</kbd> Land the kite</button>
  </section>
  <section id="wind-result" aria-live="polite" hidden>
   <div class="unit-label">Freiburg, Germany · Bachelor’s thesis</div>
   <h2 id="harvest"></h2>
   <p id="high-point"></p>
+  <p id="thesis">Vasu improved the models that describe how the kite moves. Better simulations could help engineers find flight paths that generate more renewable power.</p>
   <div class="choices">
    <button id="fly-again"><kbd>R</kbd> Fly again</button>
    <button id="rejoin"><kbd>Enter</kbd> Continue the journey</button>
@@ -226,11 +233,28 @@ button[aria-pressed=false] .waves,button[aria-pressed=true] .muted{display:none}
 </div>
 <script type="module">
  const loading=document.querySelector('#loading')
+ // Ignore movement and scene shortcuts while the first frames are warming up.
+ function blockInput(event){
+  if(loading.contains(event.target)&&['Enter',' '].includes(event.key))return
+  event.stopImmediatePropagation()
+ }
+ window.addEventListener('keydown',blockInput,true)
  const retry=loading.querySelector('#retry')
  retry.onclick=()=>location.reload()
- const timer=setTimeout(()=>{retry.hidden=false},30000)
+ // A large first download may legitimately exceed 30 seconds. Offer
+ // retry only after progress has stalled or a request actually failed.
+ let timer
+ function watchProgress(){
+  clearTimeout(timer)
+  retry.hidden=true
+  timer=setTimeout(()=>{retry.hidden=false},45000)
+ }
+ const observer=new MutationObserver(watchProgress)
+ observer.observe(loading.querySelector('progress'),{attributes:true})
+ watchProgress()
  try{
-  await import('./journey.js?v=50')
+  await import('./journey.js?v=55')
+  window.removeEventListener('keydown',blockInput,true)
   loading.remove()
  }catch(error){
   console.error(error)
@@ -239,6 +263,6 @@ button[aria-pressed=false] .waves,button[aria-pressed=true] .muted{display:none}
     ?'This browser couldn’t start WebGL. Try enabling hardware acceleration.'
     :'The forest couldn’t load. Check your connection and try again.'
   retry.hidden=false
- }finally{clearTimeout(timer)}
+ }finally{observer.disconnect();clearTimeout(timer)}
 </script>
 </html>

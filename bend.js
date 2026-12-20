@@ -1,11 +1,12 @@
 import * as T from './three.module.js'
 
-import {trail} from './terrain.js?v=48'
-import {gate,guard} from './portal.js?v=48'
-import {createQuiz} from './quiz.js?v=48'
+import {trail,aroundHut} from './terrain.js?v=54'
+import {atDistance,bendDistance,project} from './riverbend.js?v=54'
+import {gate,guard} from './portal.js?v=54'
+import {createQuiz} from './quiz.js?v=54'
 
 const {smoothstep,lerp}=T.MathUtils
-export function firstBend(camera,navigation,{point,open},ground,tiger){
+export function firstBend(camera,navigation,{point,open},ground,tiger,narrator){
  const panel=document.querySelector('#chapter')
  const prompt=panel.querySelector('#invitation')
  const {input,pause,move,resume}=navigation
@@ -16,12 +17,31 @@ export function firstBend(camera,navigation,{point,open},ground,tiger){
  const porchAim=point(.46,1.32,1.72),doorAim=point(0,1.53,2.5),deskAim=point(-.08,1.27,-1.26)
  let approach,approaching=false
  const stairs=point(0,0,4.65),threshold=point(0,1.9,2.31)
- function show(next){
+ // Let the visitor inspect the trophies and open book before the round.
+ let drag
+ const gaze=new T.Quaternion()
+ window.addEventListener('pointerdown',e=>{
+  if(!quiz.atDesk||!e.target.matches('canvas'))return
+  e.target.setPointerCapture(e.pointerId)
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY,pitch:camera.rotation.x,yaw:camera.rotation.y}
+ })
+ window.addEventListener('pointermove',e=>{
+  if(!quiz.atDesk||drag?.id!==e.pointerId)return
+  const {clamp}=T.MathUtils
+  const pitch=clamp(drag.pitch-(e.clientY-drag.y)*.004,-.97,.56)
+  const yaw=clamp(drag.yaw-(e.clientX-drag.x)*.004,-.65,1.77)
+  gaze.setFromEuler(new T.Euler(pitch,yaw,0,'YXZ'))
+ })
+ window.addEventListener('pointerup',()=>{drag=null})
+ window.addEventListener('pointercancel',()=>{drag=null})
+ function show(next,atDesk=false){
   if(panel.contains(document.activeElement))document.activeElement.blur()
   state=next
   panel.hidden=!['invitation','quiz'].includes(state)
   prompt.hidden=state!=='invitation'
-  quiz.show(state==='quiz')
+  quiz.show(state==='quiz',atDesk)
+  if(state==='invitation')narrator?.porch()
+  if(state==='quiz')gaze.copy(camera.quaternion)
  }
  function enter(){age=0;show('entering')}
  // The corner of the house conceals the rear clearing during the quiz.
@@ -30,17 +50,68 @@ export function firstBend(camera,navigation,{point,open},ground,tiger){
  waiting.restYaw=Math.atan2(outside.x-waiting.x,outside.z-waiting.z)-.52
  waiting.hold=true
  const view=gate.clone()
+ const reading={along:0},ahead=new T.Vector3()
+ // Walk ahead as soon as the visitor steps outside. Keep this destination
+ // while they stand still, even if they turn the camera to look around.
+ let departure=null
+ function leadOut(line){
+  resume()
+  const z=input.z-6.25
+  departure={x:input.x,z:input.z,goal:new T.Vector3(trail(z),0,z)}
+  narrator?.say(line)
+ }
+ function passBy(){
+  state='downstream'
+  leadOut('Follow me. There’s a clearing just ahead.')
+ }
+ let guided=false
+ function steering(){
+  if(state==='trail'){
+   const distance=project(input.x,input.z,reading)
+   guided=distance<2.65
+   if(!guided)return
+   atDistance(reading.along+2.78,ahead)
+  }else if(state==='explore'){
+   const distance=aroundHut.project(input.x,input.z,reading)
+   if(distance>4.2)return
+   aroundHut.atDistance(reading.along+2.4,ahead)
+  }else{
+   if(Math.abs(input.x-trail(input.z))>3.25)return
+   const z=input.z-3.65
+   ahead.set(trail(z),0,z)
+  }
+  const yaw=Math.atan2(input.x-ahead.x,input.z-ahead.z)
+  // Looking backwards lets a visitor retrace the path without fighting it.
+  if(Math.cos(yaw-input.yaw)<-.36)return
+  const speed=state==='trail'?(reading.along<26?1.18:1.35):1.48
+  return {yaw,speed}
+ }
  const guide={
   get heading(){return Math.PI+input.yaw},
   lead(goal){
+   if(state==='trail'){
+    if(guided)atDistance(reading.along+4.17,goal)
+    return
+   }
+   if(state==='explore'){
+    aroundHut.atDistance(reading.along+4.3,goal)
+    return
+   }
+   if(departure){
+    if(Math.hypot(input.x-departure.x,input.z-departure.z)<.92){
+     goal.copy(departure.goal)
+     return
+    }
+    departure=null
+   }
    // Keep the guide near the trail when walking downstream. The front
    // bend and rear path curve in different directions.
    const dx=trail(input.z)-input.x
    const onPath=(1-smoothstep(Math.abs(dx),1.9,4.3))*smoothstep(Math.cos(input.yaw),.56,.87)
-   if(state==='trail'||state==='roam'||state==='downstream'){
+   if(state==='roam'||state==='downstream'){
     const ahead=trail(goal.z)
     const correction=T.MathUtils.clamp(ahead-goal.x,-1.37,1.37)
-    goal.x+=correction*onPath*(state==='trail'?.66:.86)
+    goal.x+=correction*onPath*.86
    }
   }
  }
@@ -50,7 +121,7 @@ export function firstBend(camera,navigation,{point,open},ground,tiger){
   point(1.8,1.88,-2.93),point(1.8,1.57,-3.84),outside])
  const jamb=point(1.8,1.36,-2.49),rearStep=point(1.8,0,-3.38)
  const exitDuration=5.86
- let farGuide,returning
+ let returning
  function cross(t){
   // Face the closed door, allow time for the latch and hinge, then walk.
   const turn=smoothstep(t,0,1.73),swing=smoothstep(t,2.04,3.32)
@@ -62,6 +133,8 @@ export function firstBend(camera,navigation,{point,open},ground,tiger){
   camera.lookAt(aim)
  }
  function backInside(){
+  narrator?.clear()
+  departure=null
   pause()
   initial.copy(camera.quaternion)
   returning=new T.CatmullRomCurve3([camera.position.clone(),point(1.8,1.91,-2.47),
@@ -84,16 +157,17 @@ export function firstBend(camera,navigation,{point,open},ground,tiger){
  function arrive(){
   cross(exitDuration)
   show('beyond')
-  resume('Follow Bagh along the trail')
+  leadOut('Follow me. There’s something I want you to see beyond the bend.')
  }
  function leave(){
   show('explore')
   resume()
+  narrator?.say('Follow me around the hut. The trail carries on behind it.')
  }
  panel.querySelector('#keep-walking').onclick=leave
  panel.querySelector('#enter-hut').onclick=enter
  window.addEventListener('keydown',e=>{
-  if(panel.hidden||e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return
+  if(narrator?.talking||panel.hidden||e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return
   if(!['Enter','Escape','1','2','3','4'].includes(e.key))return
   if(e.key==='Enter'&&e.target.matches('button,a')){
    if(e.repeat)e.preventDefault()
@@ -126,6 +200,16 @@ export function firstBend(camera,navigation,{point,open},ground,tiger){
   if(approaching)camera.quaternion.slerp(initial,1-smoothstep(u,0,.39))
  }
  function restore(next){
+  departure=null
+  if(next==='portal'){
+   layout()
+   const z=gate.z+3.35
+   camera.position.set(trail(z),ground(trail(z),z)+1.55,z)
+   camera.lookAt(gate)
+   show('roam')
+   resume()
+   return {...guard,restYaw:.2}
+  }
   open(0)
   if(next==='downstream'){
    // The garage shortcut may have bypassed the entire hut visit.
@@ -135,8 +219,7 @@ export function firstBend(camera,navigation,{point,open},ground,tiger){
    camera.rotation.set(-.145,-.47,0,'YXZ')
    show('downstream')
    resume()
-   farGuide={x:trail(z-3.4)-1.28,z:z-3.4,restYaw:-.19,hold:true}
-   return farGuide
+   return {x:trail(z-3.4)-1.28,z:z-3.4,restYaw:-.19,hold:true}
   }
   if(next==='beyond'){
    layout()
@@ -157,19 +240,20 @@ export function firstBend(camera,navigation,{point,open},ground,tiger){
   pause()
   initial.copy(camera.quaternion)
   layout()
-  const route=[camera.position.clone()]
-  for(const [x,z] of [[-.89,-26.62],[-1.64,-28.36],[-2.62,-29.91]]){
-   if(z<input.z-.45&&z>finish.z+.36)route.push(new T.Vector3(x,ground(x,z)+1.55,z))
-  }
-  route.push(finish)
-  path=new T.CatmullRomCurve3(route)
-  duration=reduced?1.3:Math.max(2.1,path.getLength()/1.99+.57)
+  path=new T.LineCurve3(camera.position.clone(),finish)
+  duration=reduced?1.3:Math.max(2.35,path.getLength()/1.32+.57)
  }
  function tick(dt){
+  if(state==='quiz'){
+   if(!quiz.atDesk){
+    camera.lookAt(deskAim)
+    gaze.slerp(camera.quaternion,reduced?1:1-Math.exp(-8*dt))
+    camera.quaternion.copy(gaze)
+   }else camera.quaternion.slerp(gaze,reduced?1:1-Math.exp(-24*dt))
+   return mark
+  }
   if(state==='downstream'){
-   move(dt,tiger.position)
-   if(farGuide&&Math.hypot(input.x-trail(gate.z-1.25),input.z-gate.z+1.25)<.12)return farGuide
-   farGuide=null
+   move(dt,tiger.position,steering())
    if(Math.hypot(input.x-rearStep.x,input.z-rearStep.z)<.69){
     backInside()
     return waiting
@@ -179,13 +263,12 @@ export function firstBend(camera,navigation,{point,open},ground,tiger){
   if(state==='beyond'||state==='roam'){
    // Once Bagh steps off the path the player can walk past at full speed.
    const guarding=Math.hypot(input.x-gate.x,input.z-gate.z)<6.95
-   move(dt,guarding?null:tiger.position)
+   move(dt,guarding?null:tiger.position,steering())
    if(Math.hypot(input.x-rearStep.x,input.z-rearStep.z)<.69){
     backInside()
     return waiting
    }
-   if(state==='beyond'&&(Math.hypot(input.x-outside.x,input.z-outside.z)<.09||Math.hypot(input.x-rearStep.x,input.z-rearStep.z)<1.25))return waiting
-   state='roam'
+   if(!departure)state='roam'
    // Leave the centre of the portal clear for the player.
    if(Math.hypot(input.x-gate.x,input.z-gate.z)<6.95)return guard
    return guide
@@ -196,7 +279,7 @@ export function firstBend(camera,navigation,{point,open},ground,tiger){
    returnToDesk(u)
    if(u===1){
     tiger.place(mark.x,mark.z,mark.restYaw)
-    show('quiz')
+    show('quiz',true)
     return mark
    }
    return waiting
@@ -212,16 +295,21 @@ export function firstBend(camera,navigation,{point,open},ground,tiger){
    age+=dt
    const u=smoothstep(age,0,reduced?.3:approaching?2.35:4.3)
    doorway(u)
-   if(u===1)show('quiz')
+   if(u===1)show('quiz',true)
    return mark
   }
   if(state==='trail'||state==='explore'){
-   move(dt,tiger.position)
+   move(dt,tiger.position,steering())
    if(state==='explore'){
     const dx=input.x-finish.x,dz=input.z-finish.z
+    if(reading.along>aroundHut.length-4.5&&Math.abs(input.x-trail(input.z))<3){
+     state='roam'
+     return guide
+    }
     const nearby=Math.hypot(input.x-stairs.x,input.z-stairs.z)
     if(nearby>2.6)approaching=false
     if(!approaching&&nearby<2.1){
+     narrator?.clear()
      approaching=true
      pause()
      initial.copy(camera.quaternion)
@@ -233,8 +321,12 @@ export function firstBend(camera,navigation,{point,open},ground,tiger){
     if(Math.hypot(dx,dz)>5.5&&input.z> -24)state='trail'
     return guide
    }
-   if(input.z<=-24.7&&input.x> -4.15&&input.x<2.25)begin()
-   else return guide
+   const distance=project(input.x,input.z,reading)
+   if(distance<2.65){
+    narrator?.walk(Math.min(1,reading.along/bendDistance))
+    if(reading.along>=bendDistance&&reading.along<bendDistance+6)begin()
+   }
+   if(state==='trail')return guide
   }
   if(state==='turn'){
    age+=dt
@@ -256,5 +348,5 @@ export function firstBend(camera,navigation,{point,open},ground,tiger){
   }
   return mark
  }
- return {tick,restore,get state(){return state}}
+ return {tick,restore,leadOut,passBy,get state(){return state}}
 }
