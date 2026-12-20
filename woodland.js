@@ -1,13 +1,13 @@
 import * as T from './three.module.js'
 import {GLTFLoader} from './GLTFLoader.js'
 import {MeshoptDecoder} from './meshopt_decoder.mjs'
+import {trees,maskPath,loadPlant,loadPacked} from './forest-assets.js?v=66'
 import {loadAsset} from './assets.js'
 
 const gltf=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
-const treeNames=['fir_tree_01','fir_sapling_medium','tree_small_02','pine_sapling_small']
-async function treeModel(name){
- const [{scene},alpha]=await Promise.all([loadAsset(gltf,'forest/'+name+'.glb'),
-  loadAsset(new T.TextureLoader(),'forest/'+name+'-alpha.jpg')])
+async function treeModel(name,quality,fir){
+ const [{scene},alpha]=await Promise.all([loadPlant(gltf,name,quality),
+  name==='fir_tree_01'?fir.then(a=>a.alphaMap.clone()):loadAsset(new T.TextureLoader(),maskPath(name,quality))])
  alpha.flipY=false
  scene.traverse(m=>{
   if(!m.isMesh)return
@@ -34,9 +34,9 @@ async function treeModel(name){
  return scene
 }
 
-export async function firAtlas(){
+export async function firAtlas(quality){
  const loader=new T.TextureLoader()
- const [map,alphaMap]=await Promise.all(['mips/fir.webp','fir_tree_01-alpha.jpg'].map(name=>loadAsset(loader,'forest/'+name)))
+ const [map,alphaMap]=await Promise.all(['forest/mips/fir.webp',maskPath('fir_tree_01',quality)].map(path=>loadAsset(loader,path)))
  map.colorSpace=T.SRGBColorSpace
  for(const texture of [map,alphaMap]){
   texture.flipY=false
@@ -91,8 +91,13 @@ function firBark(mesh,bark,barkN){
 
 // Keep individual bounds on detailed meshes. A turn toward the river
 // should cull geometry in the grove behind the player.
-export async function woodland(scene,ground,obstacles,bark,barkN,atlas,loaded){
- const sources=await Promise.all(treeNames.map(name=>treeModel(name).catch(()=>null).finally(loaded)))
+export function loadWoodland(quality,loaded,fir){
+ return Promise.all(trees.map(name=>treeModel(name,quality,fir).catch(error=>{
+  console.warn('Skipping '+name,error)
+  return null
+ }).finally(loaded)))
+}
+export function woodland(scene,ground,obstacles,bark,barkN,atlas,sources){
  const maps=[bark,barkN].map(texture=>{
   const t=texture.clone()
   t.repeat.set(1,1)
@@ -127,7 +132,7 @@ export async function woodland(scene,ground,obstacles,bark,barkN,atlas,loaded){
 }
 
 export async function sign(scene,wood,grain,obstacles,ground){
- const {scene:marker}=await loadAsset(gltf,'forest/welcome.glb?v=40')
+ const {scene:marker}=await loadPacked(gltf,'welcome','forest/welcome.glb?v=40')
  const timber=new T.MeshStandardMaterial({map:wood,normalMap:grain,roughness:.88,color:0xcb9059,side:T.DoubleSide})
  const inlay=new T.MeshStandardMaterial({color:0xffe5af,roughness:.93,emissive:0x82683b,side:T.DoubleSide})
  const iron=new T.MeshStandardMaterial({color:0x574539,metalness:.38,roughness:.67})

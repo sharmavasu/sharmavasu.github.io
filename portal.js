@@ -1,6 +1,6 @@
 import * as T from './three.module.js'
 import {grain,V,unlit} from './fabrication.js?v=48'
-import {ground,pass} from './terrain.js?v=63'
+import {ground,pass} from './terrain.js?v=66'
 
 const {sin,cos,PI}=Math
 export const gate=V(pass.x,ground(pass.x,pass.z)+1.34,pass.z)

@@ -1,4 +1,4 @@
-import {trailDistance} from './terrain.js?v=63'
+import {trailDistance} from './terrain.js?v=66'
 import * as T from './three.module.js'
 const {sin,cos,PI}=Math
 const V=T.Vector3

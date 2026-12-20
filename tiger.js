@@ -1,7 +1,7 @@
 import {companion} from './companion.js?v=35'
-import {roarAtLaunch} from './soundscape.js?v=63'
+import {roarAtLaunch} from './soundscape.js?v=66'
 import {muzzle} from './muzzle.js?v=35'
-import {loadAsset} from './assets.js'
+import {loadPacked} from './forest-assets.js?v=66'
 import {skin} from './skin.js?v=35'
 import {groom} from './coat.js?v=48'
 import * as T from './three.module.js'
@@ -11,7 +11,7 @@ const {smoothstep,lerp,clamp}=T.MathUtils
 const {sin,atan2,hypot}=Math
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
 const veil=document.querySelector('#veil'),words=document.querySelector('#words')
-const asset=loadAsset(new GLTFLoader(),'./forest/bengal.glb?v=8')
+const asset=loadPacked(new GLTFLoader(),'bengal','./forest/bengal.glb?v=8')
 
 export async function createTiger(scene,cam,ground,obstacles){
  const {scene:body,animations}=await asset

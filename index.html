@@ -5,7 +5,12 @@
 <title>The Journey · Vasu Sharma</title>
 <meta name="description" content="Meet Bagh, follow a Himalayan forest trail, take Vasu Sharma’s quiz, build cars with Inspired Karters, fly a power kite over Freiburg, and use magnetic fields to wake a quasar.">
 <link rel="modulepreload" href="./three.module.js">
-<link rel="preload" href="./forest/bengal.glb?v=8" as="fetch" crossorigin>
+<link rel="modulepreload" href="./forest-assets.js?v=66">
+<link rel="modulepreload" href="./journey.js?v=66">
+<link rel="modulepreload" href="./GLTFLoader.js">
+<link rel="modulepreload" href="./meshopt_decoder.mjs">
+<link rel="preload" href="./forest/optimized/welcome.glb.gz" as="fetch" crossorigin>
+<link rel="preload" href="./forest/optimized/bengal.glb.gz" as="fetch" crossorigin>
 <link rel="preload" href="./forest/rise.webp" as="image" crossorigin>
 <style>
 #loading{position:fixed;inset:0;z-index:8;display:grid;place-content:center;justify-items:center;gap:18px;background:radial-gradient(ellipse at 50% 30%,#25392c,#0a120e 75%);text-align:center;color:#fff7e6}
@@ -15,6 +20,10 @@
 #loading progress::-webkit-progress-value{background:#f4d698;transition:width .2s}
 #loading a{color:#f4d698;text-underline-offset:4px}
 #loading p{margin:0 18px}
+#quality{display:flex;gap:14px;align-items:center}
+#quality a{padding:8px 4px;text-align:center}
+#quality small{display:block;opacity:.8;margin-top:4px}
+#quality a[aria-current]{color:white;text-decoration:none;cursor:default}
 #loading #retry{padding:10px 20px;color:inherit;background:#14291b;border:1px solid #f4d698;border-radius:24px;cursor:pointer}
 
 body{margin:0;background:#0c110e;color:white;overflow:hidden;touch-action:none;font:14px system-ui;user-select:none}
@@ -31,11 +40,11 @@ button:focus-visible{outline:2px solid white;outline-offset:3px}
 button[aria-pressed=false] .waves,button[aria-pressed=true] .muted{display:none}
 </style>
 <link rel="stylesheet" href="./bagh.css?v=48">
-<link rel="stylesheet" href="./chapters.css?v=63">
-<link rel="stylesheet" href="./karters.css?v=63">
-<link rel="stylesheet" href="./freiburg.css?v=63">
-<link rel="stylesheet" href="./narration.css?v=63">
-<link rel="stylesheet" href="./lake.css?v=63">
+<link rel="stylesheet" href="./chapters.css?v=66">
+<link rel="stylesheet" href="./karters.css?v=66">
+<link rel="stylesheet" href="./freiburg.css?v=66">
+<link rel="stylesheet" href="./narration.css?v=66">
+<link rel="stylesheet" href="./lake.css?v=66">
 <link rel="license" href="./forest/credits.md">
 <div id="veil"></div>
 <footer></footer>
@@ -43,7 +52,11 @@ button[aria-pressed=false] .waves,button[aria-pressed=true] .muted{display:none}
  <h1>The Journey</h1>
  <progress aria-label="Loading the forest"></progress>
  <p role="status">Loading the forest…</p>
- <a id="quality" href="?quality=compact">Load a smaller forest</a>
+ <div id="quality" role="group" aria-label="Forest detail and approximate asset download">
+  <a href="?quality=compact">Compact<small>6 MB</small></a>
+  <a href="?quality=balanced">Balanced<small>20 MB</small></a>
+  <a href="?quality=full">Full detail<small>118 MB</small></a>
+ </div>
  <button id="retry" hidden>Try again</button>
  <a href="./profile.html">Vasu’s profile</a>
 </div>
@@ -280,13 +293,6 @@ button[aria-pressed=false] .waves,button[aria-pressed=true] .muted{display:none}
 </section>
 <script type="module">
  const loading=document.querySelector('#loading')
- const quality=document.querySelector('#quality')
- const choice=new URLSearchParams(location.search).get('quality')
- const compact=choice==='compact'||(!choice&&(navigator.connection?.saveData||navigator.deviceMemory<=4||matchMedia('(pointer: coarse)').matches))
- loading.dataset.quality=compact?'compact':'full'
- quality.textContent=compact?'Load full detail (119 MB)':'Use a smaller download'
- quality.href=compact?'?quality=full':'?quality=compact'
- loading.querySelector('p').textContent=compact?'Loading the forest…':'Loading the full forest (119 MB)…'
  // Ignore movement and scene shortcuts while the first frames are warming up.
  function blockInput(event){
   if(loading.contains(event.target)&&['Enter',' '].includes(event.key))return
@@ -307,9 +313,40 @@ button[aria-pressed=false] .waves,button[aria-pressed=true] .muted{display:none}
  observer.observe(loading.querySelector('progress'),{attributes:true})
  watchProgress()
  try{
-  await import('./journey.js?v=63')
+  const {chooseQuality}=await import('./forest-assets.js?v=66')
+  const quality=chooseQuality(location.search,navigator,matchMedia('(pointer: coarse)').matches)
+  loading.dataset.quality=quality
+  const active=loading.querySelector('a[href="?quality='+quality+'"]')
+  active.removeAttribute('href')
+  active.setAttribute('aria-current','true')
+  loading.querySelector('p').textContent='Loading the forest…'
+  await import('./journey.js?v=66')
   window.removeEventListener('keydown',blockInput,true)
   loading.remove()
+  // Optional local diagnostics. No analytics, storage or network calls.
+  if(new URLSearchParams(location.search).get('stats')==='1'){
+   const stats=document.createElement('output')
+   stats.style.cssText='position:fixed;z-index:7;top:0;left:0;background:#071418c9;color:white;font:12px monospace;padding:2px 6px;pointer-events:none'
+   document.body.append(stats)
+   const startup=quality+' · ready in '+(performance.now()/1000).toFixed(1)+'s'
+   stats.textContent=startup
+   let start=0,previous=0,frames=[]
+   function monitor(now){
+    if(previous&&now>previous)frames.push(now-previous)
+    if(!start)start=now
+    if(now-start>=2500&&frames.length){
+     frames.sort((a,b)=>a-b)
+     const fps=Math.round(1000*frames.length/(now-start))
+     const slow=Math.round(frames[Math.floor(.95*frames.length)])
+     stats.textContent=startup+' · '+fps+' fps · p95 '+slow+'ms'
+     frames=[];start=now
+    }
+    previous=now
+    requestAnimationFrame(monitor)
+   }
+   document.addEventListener('visibilitychange',()=>{start=previous=0;frames=[]})
+   requestAnimationFrame(monitor)
+  }
  }catch(error){
   console.error(error)
   loading.querySelector('progress').hidden=true

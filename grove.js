@@ -1,14 +1,14 @@
+import {grove,maskPath,loadPlant} from './forest-assets.js?v=66'
+import {MeshoptDecoder} from './meshopt_decoder.mjs'
 import {loadAsset} from './assets.js'
 import * as T from './three.module.js'
 import {GLTFLoader} from './GLTFLoader.js'
-import {clearing,trailDistance} from './terrain.js?v=63'
+import {clearing,trailDistance} from './terrain.js?v=66'
 
-const models=['fern_02','shrub_03','nettle_plant','rock_moss_set_01','pine_roots','dead_tree_trunk']
-const gltf=new GLTFLoader()
-async function plant(name,index){
- const folder='./forest/'+name
- const [{scene},alpha]=await Promise.all([loadAsset(gltf,folder+'.glb'),
-  index<3?loadAsset(new T.TextureLoader(),folder+'-alpha.jpg'):null])
+const gltf=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+async function plant(name,index,quality){
+ const [{scene},alpha]=await Promise.all([loadPlant(gltf,name,quality),
+  index<3?loadAsset(new T.TextureLoader(),maskPath(name,quality)):null])
  if(alpha)alpha.flipY=false
  return scene.children.map(mesh=>{
   const material=mesh.material
@@ -24,8 +24,13 @@ async function plant(name,index){
  })
 }
 
-export async function populate({scene,ground,shore,farBank,trail,rand,add,batch},loaded){
- const groups=await Promise.all(models.map((name,i)=>plant(name,i).catch(()=>[]).finally(loaded)))
+export function loadGrove(quality,loaded){
+ return Promise.all(grove.map((name,i)=>plant(name,i,quality).catch(error=>{
+  console.warn('Skipping '+name,error)
+  return []
+ }).finally(loaded)))
+}
+export function populate({scene,ground,shore,farBank,trail,rand,add,batch},groups){
  const disturbance={value:0},wind={value:0}
  const [fern,shrub,nettle,moss,roots,log]=groups.map((group,index)=>group.map(mesh=>{
   const m=batch(mesh.geometry,mesh.material,320)

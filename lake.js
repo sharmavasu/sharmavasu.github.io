@@ -1,8 +1,8 @@
 import * as T from './three.module.js'
-import {trail,ground} from './terrain.js?v=63'
-import {audio,crossingSound,ringTone} from './soundscape.js?v=63'
-import {orbit} from './orbit.js?v=63'
-import {motor,turn,steer,repair,lead,goal,inPhase,torque,layout} from './motor.js?v=63'
+import {trail,ground} from './terrain.js?v=66'
+import {audio,crossingSound,ringTone} from './soundscape.js?v=66'
+import {orbit} from './orbit.js?v=66'
+import {motor,turn,steer,repair,lead,goal,inPhase,torque,layout} from './motor.js?v=66'
 
 const {smoothstep,lerp}=T.MathUtils
 const el=id=>document.getElementById(id)
@@ -18,7 +18,8 @@ const shoreStory=[
 ]
 
 export function lakeChapter({renderer,cam,navigation,tiger,narrator}){
- const render=orbit(renderer),held=new Set()
+ let render
+ const held=new Set()
  const mask=el('immersion'),drive=el('drive'),shore=el('crossing')
  const title=el('drive-title'),tip=el('drive-tip')
  const start=new T.Vector3(),angle=new T.Quaternion(),aim=new T.Quaternion()
@@ -229,6 +230,7 @@ export function lakeChapter({renderer,cam,navigation,tiger,narrator}){
    crossingSound(1,Math.max(0,m.speed)*730)
    readouts()
   }
+  render??=orbit(renderer)
   render(m,dt,flightTime,state==='game')
  }
  return {

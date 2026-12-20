@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from '../three.module.js'
-import {trail,shore,ground} from '../terrain.js?v=63'
+import {trail,shore,ground} from '../terrain.js?v=66'
 
 test('the windy meadow leaves a clear path and fades out on mute or leaving the walk',async t=>{
  const button={setAttribute(){}}

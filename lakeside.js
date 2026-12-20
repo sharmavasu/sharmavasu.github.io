@@ -1,6 +1,6 @@
 import * as T from './three.module.js'
 import {grain} from './fabrication.js?v=48'
-import {beach,trail} from './terrain.js?v=63'
+import {beach,trail} from './terrain.js?v=66'
 
 const {sin,cos,abs,hypot}=Math
 const {smoothstep}=T.MathUtils

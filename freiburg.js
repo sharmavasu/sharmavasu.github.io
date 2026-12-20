@@ -1,8 +1,8 @@
 import * as T from './three.module.js'
 import {fly,gates,newFlight,point} from './flight.js?v=49'
-import {flightView} from './parafoil.js?v=63'
-import {audio} from './soundscape.js?v=63'
-import {ground,trail} from './terrain.js?v=63'
+import {flightView} from './parafoil.js?v=66'
+import {audio} from './soundscape.js?v=66'
+import {ground,trail} from './terrain.js?v=66'
 
 const {sin,cos,atan2,hypot,PI,min,max}=Math
 const el=id=>document.getElementById(id)
@@ -16,7 +16,7 @@ export function freiburg({renderer,backdrop,cam,navigation,tiger,narrator,leadOu
  const initial=new T.Quaternion(),aim=new T.Vector3(),mark=new T.Vector3()
  const held=new Set()
  const turn=new T.Vector3()
- const render=flightView(renderer,backdrop)
+ let render
  let stage='off',age=0,run,box,drag,parked=false
  const airborne=()=>stage==='briefing'||stage==='fly'||stage==='result'
  const active=()=>stage!=='off'&&stage!=='past'
@@ -175,6 +175,7 @@ export function freiburg({renderer,backdrop,cam,navigation,tiger,narrator,leadOu
   gap.setAttribute('rx',max(23,scale*.17))
   gap.setAttribute('ry',max(13,scale*.091))
   el('flown').style.strokeDashoffset=1-box.fractions[run.next-1]
+  render??=flightView(renderer,backdrop)
   render(run,time,box,reduced)
  }
 

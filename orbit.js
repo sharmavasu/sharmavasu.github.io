@@ -1,7 +1,7 @@
-import {quasar,fieldLines} from './quasar.js?v=63'
+import {quasar,fieldLines} from './quasar.js?v=66'
 import * as T from './three.module.js'
 import {kit,canvasMap,steel,unlit,grain} from './fabrication.js?v=48'
-import {layout,goal,torque} from './motor.js?v=63'
+import {layout,goal,torque} from './motor.js?v=66'
 
 const {sin,cos,PI}=Math
 const {smoothstep}=T.MathUtils

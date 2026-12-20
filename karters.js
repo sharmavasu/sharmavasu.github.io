@@ -1,12 +1,12 @@
-import {quizProgress} from './quiz.js?v=63'
+import {quizProgress} from './quiz.js?v=66'
 import {dyno} from './dyno.js?v=48'
 import * as T from './three.module.js'
-import {portal,gate,yaw,revealRadius,enterRadius} from './portal.js?v=63'
+import {portal,gate,yaw,revealRadius,enterRadius} from './portal.js?v=66'
 import {garage} from './garage.js?v=48'
 import {fixture} from './fixture.js?v=48'
 import {assess,spec} from './notch.js?v=48'
 import {joint} from './buggy.js?v=48'
-import {insideGarage,audio,testJoint,rev} from './soundscape.js?v=63'
+import {insideGarage,audio,testJoint,rev} from './soundscape.js?v=66'
 
 const {clamp,lerp,smoothstep}=T.MathUtils
 const {sin,cos,hypot}=Math
@@ -20,7 +20,9 @@ export function karters({renderer,scene,cam,navigation,jump,previewTrail,narrato
  const canvas=renderer.domElement
  const from=new V(),heading=new T.Quaternion(),toward=new T.Quaternion().setFromAxisAngle(new V(0,1,0),yaw)
  const center=new V(),desired=new V(),part=new V(...joint)
- let room,jig,ring,stage='off',age=0,opened=0,azimuth=0,elevation=0,drag
+ // Keep the forest light count stable while deferring garage geometry.
+ const ring=portal(scene,reduced)
+ let room,jig,stage='off',age=0,opened=0,azimuth=0,elevation=0,drag
  const swap=el('swap-car'),leave=el('leave-bay')
  const exitCenter=new V(2.43,1.35,-.42)
  let milestone=0
@@ -38,10 +40,7 @@ export function karters({renderer,scene,cam,navigation,jump,previewTrail,narrato
  let exitRing,formula=false,firstView=true,exitFov
  let trial=null,tilt=.42,offset=.019,installed=false
  function prepare(){
-  if(!room){
-   room=garage(renderer)
-   ring=portal(scene,reduced)
-  }
+  room??=garage(renderer)
  }
  function show(next){
   if(panel.contains(document.activeElement))document.activeElement.blur()
@@ -98,7 +97,7 @@ export function karters({renderer,scene,cam,navigation,jump,previewTrail,narrato
  el('choose-dyno').onclick=tune
  el('back-car').onclick=back
  function clear(){
-  ring?.hide()
+  ring.hide()
   exitRing?.hide()
   insideGarage(false)
   opened=0
@@ -430,11 +429,5 @@ export function karters({renderer,scene,cam,navigation,jump,previewTrail,narrato
   show('path')
  }
  return {tick,clear,enter,returnToPortal,
-  prepare(){
-   prepare()
-   jig=fixture(room.env)
-   room.frameCars(room.camera,cam.aspect)
-   room.draw()
-  },
   get inside(){return inBay()},get crossing(){return stage==='cross'}}
 }

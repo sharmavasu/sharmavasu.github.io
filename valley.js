@@ -1,16 +1,69 @@
 import * as T from './three.module.js'
 import {loadAsset} from './assets.js'
+import {unpack} from './forest-assets.js?v=66'
 
 export const sunlight=new T.Vector3(-.165,.88,-1.12).normalize()
 const elevation=url=>loadAsset({async loadAsync(url){
  const response=await fetch(url)
+ if(url.endsWith('.gz'))return unpack(response)
  if(!response.ok)throw Error('Missing elevation survey')
  return response.arrayBuffer()
 }},url)
-// The same two elevation surveys drive both levels of detail.
-export function surveys(preview){
+
+async function optimizedSurvey(name,cols,rows,width,height){
+ const path='forest/optimized/'+name
+ const [bytes,map]=await Promise.all([
+  elevation(path+'.heights.gz'),loadAsset(new T.ImageLoader(),path+'.webp')
+ ])
+ if(bytes.byteLength!==cols*rows*2||map.width!==2*width||map.height!==2*height)throw Error('Invalid '+name+' survey')
+ const heights=restoreHeights(new Uint8Array(bytes),cols)
+ // Recover the grayscale quadrants as RGBA. The fourth channel is
+ // solar exposure, so it must not premultiply the normal channels.
+ const canvas=document.createElement('canvas')
+ canvas.width=width
+ canvas.height=height
+ const ctx=canvas.getContext('2d',{willReadFrequently:true})
+ const pixels=new Uint8Array(width*height*4)
+ for(let i=0;i<4;i++){
+  ctx.drawImage(map,-(i%2)*width,-(i>>1)*height)
+  const source=ctx.getImageData(0,0,width,height).data
+  for(let j=0;j<source.length;j+=4)pixels[j+i]=source[j]
+ }
+ return {heights,pixels,cols,rows,width,height}
+}
+
+// Undo the two-dimensional difference predictor from tools/web-terrain.py.
+export function restoreHeights(bytes,cols){
+ const count=bytes.length/2
+ const heights=new Int16Array(count)
+ for(let row=0;row<count;row+=cols){
+  let slope=0
+  for(let i=row;i<row+cols;i++){
+   slope+=bytes[i]|(bytes[count+i]<<8)
+   heights[i]=slope+(row?heights[i-cols]:0)
+  }
+ }
+ return heights
+}
+
+async function rawSurvey(url,cols,rows,width,height){
+ const data=await elevation(url)
+ const heights=new Int16Array(data,0,cols*rows)
+ const pixels=new Uint8Array(data,heights.byteLength,width*height*4)
+ return {heights,pixels,cols,rows,width,height}
+}
+
+export function surveys(preview,full=false){
+ if(!preview&&!full)return Promise.all([
+  optimizedSurvey('manali',256,256,511,511),
+  optimizedSurvey('trisul',2561,385,1281,769)
+ ])
  const folder=preview?'forest/mips/':'forest/'
- return Promise.all([elevation(folder+'manali.relief'),elevation(folder+'trisul.bin?v=2')])
+ const size=preview?85:510,cols=preview?321:2561,rows=preview?97:769
+ return Promise.all([
+  rawSurvey(folder+'manali.relief',size+1,size+1,size*3+1,size*3+1),
+  rawSurvey(folder+'trisul.bin?v=2',cols,rows,cols,rows*2-1)
+ ])
 }
 
 const noise=`
@@ -61,21 +114,19 @@ export function skyDome(scene){
  scene.add(sky)
 }
 
-export function valley(scene,rock,normal,shore,farBank,[data,summits],preview){
+export function valley(scene,rock,normal,shore,farBank,[data,summits]){
 
  // Cut a basin around the entire walk, including the meadow. A radial
  // falloff from spawn let the survey grow through the end of the trail.
  const rotation=-1.29
- const size=preview?85:510
- const count=(size+1)**2
- const heights=new Int16Array(data,0,count)
- const relief=new T.DataTexture(new Uint8Array(data,count*2),3*size+1,3*size+1)
+ const {heights,pixels,cols,rows,width,height}=data
+ const relief=new T.DataTexture(pixels,width,height)
  relief.generateMipmaps=true
  relief.minFilter=T.LinearMipmapLinearFilter
  relief.magFilter=T.LinearFilter
  relief.anisotropy=4
  relief.needsUpdate=true
- const terrain=new T.PlaneGeometry(1020,1020,size,size).rotateX(-Math.PI/2)
+ const terrain=new T.PlaneGeometry(1020,1020,cols-1,rows-1).rotateX(-Math.PI/2)
  const p=terrain.attributes.position
  for(let i=0;i<p.count;i++){
   const x=p.getX(i),z=p.getZ(i)
@@ -101,7 +152,7 @@ export function valley(scene,rock,normal,shore,farBank,[data,summits],preview){
    varying vec3 P; varying vec3 N;
    varying vec2 atlas;
    void main(){
-    atlas=(position.xz*1.5+765.5)/1531.;
+    atlas=((position.xz/1020.+.5)*${width-1}.+.5)/${width}.;
     P=(modelMatrix*vec4(position,1.)).xyz;
     N=mat3(modelMatrix)*normal;
     gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
@@ -153,7 +204,7 @@ export function valley(scene,rock,normal,shore,farBank,[data,summits],preview){
  }))
  ridge.rotation.y=rotation
  scene.add(ridge)
- const facets=highRange(scene,summits,rock,normal,preview)
+ const facets=highRange(scene,summits,rock,normal)
  return ()=>{
   relief.dispose()
   facets.dispose()
@@ -167,11 +218,9 @@ export function valley(scene,rock,normal,shore,farBank,[data,summits],preview){
 
 // A polar height field, with the summits separated in depth. Each sector
 // can be frustum culled independently in both the eye and reflection views.
-function highRange(scene,data,rock,normal,preview){
- const rows=preview?97:769,cols=preview?321:2561
+function highRange(scene,{rows,cols,heights,pixels,width,height},rock,normal){
  const step=(cols-1)/20
- const heights=new Uint16Array(data,0,rows*cols)
- const facets=new T.DataTexture(new Uint8Array(data,heights.byteLength),cols,rows*2-1)
+ const facets=new T.DataTexture(pixels,width,height)
  facets.magFilter=T.LinearFilter
  facets.minFilter=T.LinearMipmapLinearFilter
  facets.generateMipmaps=true
@@ -243,7 +292,7 @@ function highRange(scene,data,rock,normal,preview){
    const y=r*3.29*(h-3500)/(33*d)
    position.setXYZ(i,r*Math.sin(theta),T.MathUtils.lerp(-45,y,taper),-r*Math.cos(theta))
    metres[i]=h
-   uv.setXY(i,(col+.5)/cols,(row*2+.5)/(rows*2-1))
+   uv.setXY(i,(fraction*(width-1)+.5)/width,(row*(height-1)/(rows-1)+.5)/height)
   }
   // Remove buried triangles below the valley floor. Keep the outline and
   // every visible rock face at full resolution, including in the water.

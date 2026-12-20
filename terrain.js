@@ -1,4 +1,4 @@
-import {project,route} from './riverbend.js?v=63'
+import {project,route} from './riverbend.js?v=66'
 import * as T from './three.module.js'
 
 const {sin,cos,abs,max}=Math
@@ -66,11 +66,11 @@ function mainDistance(x,z){
 
 // The beach and the shallows share one contour, in world metres.
 export const beach=x=>-103.8+.66*sin(.53*x)+1.18*sin(.22*x)+.22*sin(1.5*x)
-export function ground(x,z){
+export function ground(x,z,offTrail=trailDistance(x,z)){
  if(z<=-106.5)return -3
  const edge=max(shore(z)-x,x-farBank(z))
  const shallows=smoothstep(abs(z-12.6-.55*sin(x*.44)),1.9,3.8)
- const path=trail(z),offTrail=trailDistance(x,z)
+ const path=trail(z)
  const wild=smoothstep(offTrail,.65,2.7)
  const bluff=smoothstep(abs(z),26,58)*smoothstep(edge,1.3,11)
  // Past the clearing, let the trail climb a gently graded shelf.

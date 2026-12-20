@@ -1,32 +1,33 @@
-import {lakeChapter} from './lake.js?v=63'
-import {lakeside} from './lakeside.js?v=63'
-import {preloadAudio,nearbyBagh} from './soundscape.js?v=63'
-import {narration} from './narration.js?v=63'
-import {meadow} from './meadow.js?v=63'
-import {freiburg} from './freiburg.js?v=63'
-import {karters} from './karters.js?v=63'
-import {createScenes} from './scenes.js?v=63'
+import {lakeChapter} from './lake.js?v=66'
+import {lakeside} from './lakeside.js?v=66'
+import {preloadAudio,nearbyBagh} from './soundscape.js?v=66'
+import {narration} from './narration.js?v=66'
+import {meadow} from './meadow.js?v=66'
+import {freiburg} from './freiburg.js?v=66'
+import {karters} from './karters.js?v=66'
+import {createScenes} from './scenes.js?v=66'
 import {buildHut} from './hut.js?v=35'
-import {firstBend} from './bend.js?v=63'
-import {conversation} from './bagh.js?v=63'
+import {firstBend} from './bend.js?v=66'
+import {conversation} from './bagh.js?v=66'
 import {visibility} from './visibility.js?v=37'
-import {clearing,site,trail,trailDistance,shore,farBank,ground,waterGeometry} from './terrain.js?v=63'
-import {plantForest} from './canopy.js?v=63'
+import {clearing,site,trail,trailDistance,shore,farBank,ground,waterGeometry} from './terrain.js?v=66'
+import {plantForest} from './canopy.js?v=66'
 import {understory} from './understory.js?v=35'
 import {details} from './floor.js?v=35'
 import {atmosphere} from './atmosphere.js?v=48'
-import {controls} from './navigation.js?v=63'
-import {valley,skyDome,surveys,sunlight} from './valley.js?v=63'
-import {woodland,sign,firAtlas} from './woodland.js?v=63'
+import {controls} from './navigation.js?v=66'
+import {valley,skyDome,surveys,sunlight} from './valley.js?v=66'
+import {loadWoodland,woodland,sign,firAtlas} from './woodland.js?v=66'
+import {materialPath,textures,trees,grove} from './forest-assets.js?v=66'
 import {loadAsset} from './assets.js'
-import {populate} from './grove.js?v=63'
-import {createTiger} from './tiger.js?v=63'
+import {loadGrove,populate} from './grove.js?v=66'
+import {createTiger} from './tiger.js?v=66'
 import * as T from './three.module.js'
 import {Reflector} from './Reflector.js'
 
 const loading=document.querySelector('#loading')
-const compact=loading.dataset.quality==='compact'
-let smallSurvey=compact
+const quality=loading.dataset.quality
+const compact=quality==='compact'
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(60,1,.045,1500)
 const renderer=new T.WebGLRenderer({powerPreference:"high-performance"})
 document.body.prepend(renderer.domElement)
@@ -43,33 +44,30 @@ const {smoothstep}=T.MathUtils
 let seed=47
 function rand(){seed=seed*16807%2147483647;return seed/2147483647}
 const loader=new T.TextureLoader()
-// Fetch each full-resolution asset once. Do not replace textures or
+// Load the chosen assets before play. Do not replace textures or
 // introduce new obstacles while the visitor is walking.
 const obstacles=[]
 async function texture(file){
- const small=()=>loadAsset(loader,'forest/mips/'+file.replace(/\.\w+$/,'.webp'))
- const t=await (compact?small():loadAsset(loader,'forest/'+file).catch(small))
+ const load=level=>loadAsset(loader,materialPath(file,level))
+ const t=await (compact?load(quality):load(quality).catch(()=>load('compact')))
  if(!file.includes("nor_gl"))t.colorSpace=T.SRGBColorSpace
  t.wrapS=t.wrapT=T.RepeatWrapping
  t.anisotropy=8
  return t
 }
-const textures=[
- 'dark_rock_diff.jpg','forest_ground_04_2k.jpg','leafy_grass.jpg',
- 'lichen_rock.jpg','rough_wood_2k.jpg','knotted_pine_bark.jpg','branch.webp',
- 'lichen_rock_nor_gl.jpg','forest_ground_04_nor_gl.jpg','dark_rock_nor_gl.jpg',
- 'knotted_pine_bark_nor_gl.jpg','rough_wood_nor_gl.jpg','leaves_forest_ground_2k.jpg',
- 'leaves_forest_ground_nor_gl.jpg','leafy_grass_nor_gl.jpg','ganges_river_pebbles_2k.jpg'
-]
+const atlasTask=firAtlas(quality)
+// Start model transfers now. Keep placement after procedural generation
+// so the seed and all collision bounds are independent of network order.
+const plants=compact?null:Promise.all([loadGrove(quality,loaded),loadWoodland(quality,loaded,atlasTask)])
 const materials=textures.map(texture)
-const tasks=[...materials,texture('study.png'),firAtlas(),compact?surveys(true):surveys(false).catch(()=>{
-  smallSurvey=true
+const tasks=[...materials,texture('study.png'),atlasTask,compact?surveys(true):surveys(false,quality==='full').catch(error=>{
+  console.warn('Using compact elevations',error)
   return surveys(true)
  }),
  createTiger(scene,cam,ground,obstacles),loadAsset(loader,'forest/freiburg.webp'),preloadAudio(),
  Promise.all([materials[5],materials[11]]).then(([wood,grain])=>sign(scene,wood,grain,obstacles,ground))]
 const progress=loading.querySelector('progress')
-const extras=compact?0:10
+const extras=compact?0:trees.length+grove.length
 progress.max=tasks.length+5+extras
 function loaded(){
  progress.value++
@@ -98,7 +96,7 @@ scene.background=new T.Color(0x5494d6)
 scene.fog=new T.FogExp2(0x91acc1,.0071)
 
 skyDome(scene)
-valley(scene,rock,rockN,shore,farBank,terrain,smallSurvey)
+valley(scene,rock,rockN,shore,farBank,terrain)
 scene.add(new T.HemisphereLight(0xe5f4ff,0xc2af8f,2.34))
 const sun=new T.DirectionalLight(0xffebc7,5.87)
 sun.target.position.set(2,0,-3)
@@ -119,9 +117,10 @@ for(let i=0;i<pos.count;i++){
  const x=pos.getX(i),row=pos.getZ(i)
  const z=row+Math.sign(row)*.088*max(0,abs(row)-37)**2
  pos.setZ(i,z)
- pos.setY(i,ground(x,z))
+ const distance=trailDistance(x,z)
+ pos.setY(i,ground(x,z,distance))
  field.attributes.uv.setXY(i,x*.37,z*.37)
- const edge=trailDistance(x,z)+.09*sin(z*3.3)+.22*rand()
+ const edge=distance+.09*sin(z*3.3)+.22*rand()
  weights.push(smoothstep(edge,.68,1.36)*(1-smoothstep(-z,99,103)))
 }
 field.computeVertexNormals()
@@ -330,11 +329,13 @@ for(let i=0;i<1600;i++){
 lakeside({scene,ground,rock,rockN,stone,stoneN,batch,add,clumps})
 const cabin=buildHut({scene,site,atlas:study,branch,wood,woodN,rock,rockN,stone,stoneN,obstacles})
 await prepare('Growing the forest…')
-const [animateGrove]=compact?[()=>{}]:await Promise.all([
- populate({scene,ground,shore,farBank,trail,rand,add,batch},loaded),
- woodland(scene,ground,obstacles,bark,barkN,atlas,loaded)
-])
-await prepare('Preparing the garage and the kite…')
+let animateGrove=()=>{}
+if(plants){
+ const [groups,trees]=await plants
+ animateGrove=populate({scene,ground,shore,farBank,trail,rand,add,batch},groups)
+ woodland(scene,ground,obstacles,bark,barkN,atlas,trees)
+}
+await prepare('Preparing the trail…')
 const scenes=createScenes(jump)
 const narrator=narration()
 const story=conversation(renderer.domElement,narrator)
@@ -342,7 +343,6 @@ const navigation=controls(renderer.domElement,cam,ground,obstacles)
 const {input,move,resume}=navigation
 const bend=firstBend(cam,navigation,cabin,ground,tiger,narrator)
 const workshop=karters({renderer,scene,cam,navigation,jump,previewTrail,narrator,leadOut:bend.leadOut,passBy:bend.passBy})
-workshop.prepare()
 const wind=freiburg({renderer,backdrop,cam,navigation,tiger,narrator,leadOut:bend.leadOut})
 const lake=lakeChapter({renderer,cam,navigation,tiger,narrator})
 const updateMeadow=meadow(scene)
