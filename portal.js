@@ -11,7 +11,7 @@ export const guard=V(-2.11,0,1.02).applyAxisAngle(V(0,1,0),yaw).add(gate)
 
 // A second camera in the bay draws the view through the aperture. Project it
 // in screen space so the edge grows past the viewer without a texture zoom.
-export function portal(scene,reduced,origin=gate,rotation=yaw){
+export function portal(scene,reduced,origin=gate,rotation=yaw,illuminate=true){
  const group=new T.Group()
  group.position.copy(origin);group.rotation.y=rotation;scene.add(group)
  group.visible=false
@@ -53,7 +53,8 @@ export function portal(scene,reduced,origin=gate,rotation=yaw){
  }))
  pool.rotation.x=-PI/2;pool.position.y=-1.25;group.add(pool)
  const warmth=new T.PointLight(0xff8d2e,0,5)
- warmth.position.copy(origin);scene.add(warmth)
+ warmth.position.copy(origin)
+ if(illuminate)scene.add(warmth)
  function hide(){group.visible=false;warmth.intensity=0}
  function render(cam,garage,time,opening){
   // Frame both cars in the opening. Ease into the real viewport as the
@@ -91,5 +92,5 @@ export function portal(scene,reduced,origin=gate,rotation=yaw){
   const middle=origin.clone().project(camera)
   offset.set(.5*middle.x,.5*middle.y).multiplyScalar(aperture??1)
  }
- return {render,hide,target,animate,frameExit}
+ return {render,hide,target,animate,frameExit,prepare:(renderer,cam)=>renderer.compileAsync(group,cam,scene)}
 }

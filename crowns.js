@@ -20,7 +20,7 @@ function spray(){
     c.save();c.translate(u,v);c.rotate(b)
     c.scale(.64+rand()*.8,.77+rand()*.77)
     c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(-15,-15,1,-28);c.quadraticCurveTo(16,-13,0,0)
-    c.fillStyle='hsl('+(68+rand()*30)+' 46% '+(31+rand()*30)+'%)';c.fill()
+    c.fillStyle='hsl('+(64+rand()*29)+' 46% '+(23+rand()*32)+'%)';c.fill()
     c.strokeStyle='#eee97888';c.lineWidth=.8;c.beginPath();c.moveTo(0,0);c.lineTo(1,-22);c.stroke()
     c.restore()
    }
@@ -28,10 +28,10 @@ function spray(){
   branch(0,0,.08,218,3);branch(-2,-4,-.4,215,3)
  })
 }
-export function crowns(){
+export function crowns(capacity){
  const map=spray()
  const mesh=new T.InstancedMesh(new T.PlaneGeometry(1,1),
-  new T.MeshLambertMaterial({map,alphaTest:.41,side:T.DoubleSide}),4200)
+  new T.MeshLambertMaterial({map,alphaTest:.41,side:T.DoubleSide}),capacity)
  mesh.count=0
  mesh.castShadow=mesh.receiveShadow=true
  const obj=new T.Object3D(),rand=grain(946)

@@ -9,3 +9,5 @@
 - `old_stone_wall_02` uses [Old Stone Wall 02](https://polyhaven.com/a/old_stone_wall_02) by Charlotte Baglioni.
 
 The street layout, architecture, shop lettering and workshop are original, fictional designs for this game.
+
+The square was modelled using photographic references from [Aachen Tourist Service](https://charlie.aachen-tourismus.de/en/poi/katschhof), [baukunst-nrw](https://www.baukunst-nrw.de/objekte/2821-katschhof-aachen), the [Centre Charlemagne listing](https://charlie.aachen-tourismus.de/en/poi/centre-charlemagne-aachens-new-city-museum), and [Heinz Albers’ view of the Rathaus](https://heinzalbers.org/page-aa0020.htm). The photos served as visual references only. The [Rathaus history](https://rathaus-aachen.de/baugeschichte/) informed Bagh’s account of Charlemagne’s hall.

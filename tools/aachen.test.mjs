@@ -32,13 +32,13 @@ test('the portal opens in the Katschhof facing south and the path curves north t
  }
  assert.ok(station.distanceTo(street(14.1,36))<.001)
 })
-test('the open square is walkable between both landmarks and clear of the fountain',()=>{
+test('the open square is walkable between both landmarks and clear of street furniture',()=>{
  for(let d=16;d<=87;d++)for(const x of [-6,0,6]){
   const p=street(x,d)
   assert.deepEqual(keepOnPath(p.x,p.z),p)
  }
- const p=street(-9,71.9),safe=keepOnPath(p.x,p.z)
- assert.ok(street(-10.1,71.9).distanceTo(safe)>2.47)
+ const p=street(-11.8,67),safe=keepOnPath(p.x,p.z)
+ assert.ok(street(-12.3,67).distanceTo(safe)>1.61)
  for(const [d,limit] of [[0,16],[100,87.5]]){
   const p=street(0,d),safe=keepOnPath(p.x,p.z)
   assert.equal(local(safe.x,safe.z).d,limit)

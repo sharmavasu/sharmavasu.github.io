@@ -9,44 +9,53 @@ export function market({root,stone,stoneN,wood,tree,shrubs,tiger}){
  const plaza=new T.Group()
  plaza.position.y=1.65
  root.add(plaza)
- const {add,box,pipe,plate,line,finish}=kit(plaza)
- const bronze=steel(0x528775,.49,.52,{map:stone})
- const brass=steel(0xe1ac64,.48,.34)
+ const {add,box,pipe,plate,finish}=kit(plaza)
  const rim=steel(0xbeb7a4,.03,.88,{map:stone,normalMap:stoneN})
  const frame=steel(0x27241f,.38,.46),oak=steel(0xb97b51,.05,.61,{map:wood})
- const pool=steel(0x487573,.16,.19,{normalMap:stoneN})
- const jets=steel(0xcfe5ed,.12,.16,{transparent:true,opacity:.63})
  const shade=shadeTexture(),ao=unlit(0x160e06,{map:shade,transparent:true,depthWrite:false,opacity:.76})
  const rand=grain(240)
- function base(x,d,w){add(new T.PlaneGeometry(w,w),ao,x,.023,-d,-PI/2)}
- const {mesh,cluster}=crowns()
+ function base(x,d,w,length=w){add(new T.PlaneGeometry(w,length),ao,x,.049,-d,-PI/2)}
+ const branches=8,sprays=58,flowers=44
+ const leafCount=fixtures.reduce((n,[,,,h])=>{
+  if(typeof h!=='number')return n
+  return n+(h<2?flowers:branches*sprays)
+ },0)
+ const {mesh,cluster}=crowns(leafCount)
  root.add(mesh)
  const foliage=[]
  function planted(x,d,h,blossom){
   const radius=blossom?.32:.62
   base(x,d,4*radius)
-  for(const [y,k,w,r] of [[.04,.08,.86,.86],[.3,.46,.85,1],[.57,.094,1.06,1.06],[.63,.046,1,1]]){
-   add(new T.CylinderGeometry(w*radius,r*radius,k,10),rim,x,y,-d)
+  if(!blossom){
+   // Mature street trees rooted in flush cast-iron grates.
+   box(frame,x,.019,-d,1.47,.056,1.47)
+   for(let j=-8;j<=8;j++)box(rim,x+j*.084,.051,-d,.044,.028,1.39)
+   for(const k of [-1,1])box(frame,x,.056,-d+k*.59,1.42,.027,.067)
+  }else{
+   for(const [y,k,w,r] of [[.04,.08,.86,.86],[.3,.46,.85,1],[.57,.094,1.06,1.06],[.63,.046,1,1]]){
+    add(new T.CylinderGeometry(w*radius,r*radius,k,10),rim,x,y,-d)
+   }
+   add(new T.CylinderGeometry(radius*.88,radius*.88,.05,10),frame,x,.64,-d)
   }
-  add(new T.CylinderGeometry(radius*.88,radius*.88,.05,10),frame,x,.64,-d)
   if(!blossom&&tree){
    const t=tree.clone(),bounds=new T.Box3().setFromObject(t)
    const scale=h/(bounds.max.y-bounds.min.y)
    t.scale.multiplyScalar(scale)
-   t.position.set(x,.58-bounds.min.y*scale,-d)
+   t.position.set(x,-.05-bounds.min.y*scale,-d)
    t.rotation.y=rand()*tau
    plaza.add(t)
   }
-  if(!blossom&&!tree)pipe(oak,[x,.58,-d],[x,h*.79,-d],.104,7,.04)
+  if(!blossom&&!tree)pipe(oak,[x,0,-d],[x,h*.79,-d],.104,7,.04)
   if(!blossom){
-   for(let j=0;j<8;j++){
-    const a=j*2.4,r=h*(.15+.074*rand()),y=h*(.56+j*.044)
+   for(let j=0;j<branches;j++){
+    const a=j*2.4,r=h*(.095+.064*rand()),y=h*(.56+j*.044)
     const u=x+sin(a)*r,v=-d+cos(a)*r
     pipe(oak,[x,y-h*.17,-d],[u,y,v],.069,6,.014)
-    cluster(u,y+1.65,v,h*(.13+.10*rand()),62)
+    cluster(u,y+1.65,v,h*(.109+.077*rand()),sprays)
    }
   }
-  cluster(x,2.53,-d,radius*.93,44)
+  if(!blossom)return
+  cluster(x,2.53,-d,radius*.93,flowers)
   {
    const bush=shrubs[Math.floor(rand()*shrubs.length)]
    if(!bush)return
@@ -59,49 +68,14 @@ export function market({root,stone,stoneN,wood,tree,shrubs,tiger}){
    foliage.push({location,bush})
   }
  }
- // A bronze bowl, pierced column, and short free-falling streams.
- function fountain(x,d){
-  const z=-d
-  base(x,d,6.9)
-  function turn(mat,points,n=24){
-   add(new T.LatheGeometry(points.map(p=>new T.Vector2(...p)),n),mat,x,0,z)
+ function bench(x,d){
+  base(x,d,1.77,3.85)
+  for(const sign of [-1,1])box(rim,x,.23,-d+sign*1.06,.59,.46,.31)
+  for(let i=-2;i<=2;i++){
+   box(oak,x+i*.131,.49,-d,.119,.084,2.76)
+   for(const sign of [-1,1])drivenBolt(x+i*.131,-d+sign*1.06)
   }
-  turn(rim,[[2.08,0],[2.08,.14],[1.94,.16],[1.94,.29],[1.76,.31],[1.7,.46],[1.77,.73],[1.85,.77],[1.85,.9],[1.69,.94],[1.56,.9],[1.51,.72]],12)
-  add(new T.CylinderGeometry(1.58,1.58,.03,24),pool,x,.758,z)
-  turn(bronze,[[.54,.74],[.51,.96],[.34,1],[.23,1.26],[.23,1.46],[.38,1.65],[.79,1.79],[1.05,2],[1.05,2.12],[.97,2.12],[.9,2.04],[.22,2],[.24,2.22],[.156,2.32],[.108,3.1],[.24,3.14],[.25,3.29],[.05,3.45]])
-  add(new T.SphereGeometry(.182,18,13),brass,x,3.54,z)
-  for(const y of [1.32,1.42,2.32,3.1]){
-   add(new T.TorusGeometry(y>2?.16:.23,.025,6,24),brass,x,y,z,PI/2)
-  }
-  for(let i=0;i<12;i++){
-   const a=(i+.5)*tau/12,at=(r,y)=>[x+r*cos(a),y,z+r*sin(a)]
-   pipe(bronze,at(.98,2.05),at(1.13,2.06),.046,8)
-   line(jets,[at(1.12,2.06),at(1.24,1.95),at(1.35,1.58),at(1.46,.76)],.014,9,5)
-   if(i%2===0)line(jets,[at(.16,2.88),at(.38,2.94),at(.62,2.65),at(.73,2.05)],.016,9,5)
-  }
-  const drops=[]
-  for(let i=0;i<360;i++){
-   const angle=(Math.floor(rand()*12)+.5)*tau/12
-   drops.push(x+1.46*cos(angle),rand(),z+1.46*sin(angle))
-  }
-  const g=new T.BufferGeometry()
-  g.setAttribute('position',new T.Float32BufferAttribute(drops,3))
-  const time={value:0}
-  const spray=new T.Points(g,new T.ShaderMaterial({
-   uniforms:{time},transparent:true,depthWrite:false,
-   vertexShader:`uniform float time;
-    void main(){
-     float t=fract(time*(2.2+position.y)+position.y*77.);
-     vec3 p=vec3(position.x,.76+.58*t*(1.-t),position.z);
-     p.xz+=t*.18*vec2(cos(position.y*95.),sin(position.y*95.));
-     vec4 eye=modelViewMatrix*vec4(p,1.);
-     gl_Position=projectionMatrix*eye;
-     gl_PointSize=clamp(24./(-eye.z),1.,4.);
-    }`,
-   fragmentShader:'void main(){gl_FragColor=vec4(.82,.94,1.,.46*(1.-smoothstep(.2,.5,length(gl_PointCoord-.5))));}'
-  }))
-  plaza.add(spray)
-  return t=>time.value=t
+  function drivenBolt(u,z){pipe(frame,[u,.53,z],[u,.537,z],.016,6)}
  }
  const cream=steel(0xffedc4,.01,.86),wine=steel(0x8a3429,.01,.9)
  function cafe(x,d){
@@ -130,9 +104,8 @@ export function market({root,stone,stoneN,wood,tree,shrubs,tiger}){
    pipe(cream,[x+.28,.83,z],[x+.28,.94,z],.043,10,.055)
   }
  }
- let animate
  for(const [x,d,r,type] of fixtures){
-  if(type==='water')animate=fountain(x,d)
+  if(type==='bench')bench(x,d)
   else if(type==='cafe')cafe(x,d)
   else planted(x,d,type,type<2)
  }
@@ -152,8 +125,7 @@ export function market({root,stone,stoneN,wood,tree,shrubs,tiger}){
   root.add(m)
   return m
  })
- return time=>{
-  animate(time)
+ return ()=>{
   contacts.forEach((m,i)=>{
    const v=tiger.shade[i],{side,d}=local(v.x,v.y)
    m.visible=d>.25

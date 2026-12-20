@@ -334,6 +334,7 @@ lakeside({scene,ground,rock,rockN,stone,stoneN,batch,add,clumps})
 const study=new T.Texture(),backdrop=new T.Texture()
 let meadowRequest
 function warmMeadow(){
+ city.warm()
  meadowRequest??=loadAsset(loader,'forest/freiburg.webp').then(map=>{
   backdrop.image=map.image
   backdrop.colorSpace=T.SRGBColorSpace
@@ -479,7 +480,6 @@ function frame(){
     if(bend.state==='downstream'){
      if(!meadowRequest)warmMeadow()
      mark=wind.guide(dt,mark)
-     if(wind.past&&input.z<=-84)city.warm()
      if(wind.past&&input.z<=-97.6)lake.arrive()
     }
    }

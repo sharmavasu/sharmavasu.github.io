@@ -7,18 +7,18 @@
 <meta name="description" content="Meet Bagh, follow a Himalayan forest trail, take Vasu Sharma’s quiz, build cars with Inspired Karters, fly a power kite over Freiburg, launch a spacecraft with magnetic fields, and explore Aachen with Bagh.">
 <link rel="preload" href="./forest/optimized/opening.pack.gz" as="fetch" crossorigin>
 <link rel="modulepreload" href="./assets.js?v=2">
-<link rel="modulepreload" href="./forest-assets.js?v=ee95b5775669">
+<link rel="modulepreload" href="./forest-assets.js?v=4c14d319c336">
 <script>
  const localPreview=['127.0.0.1','localhost','[::1]'].includes(location.hostname)
  const useSource=localPreview&&!new URLSearchParams(location.search).has('bundle')
- const gameModule=useSource?'./journey.js?v=69':'./game.bundle.js?v=ee95b5775669'
+ const gameModule=useSource?'./journey.js?v=69':'./game.bundle.js?v=4c14d319c336'
  const gameLink=document.createElement('link')
  gameLink.rel='modulepreload'
  gameLink.href=gameModule
  document.head.append(gameLink)
  const packLoader=import('./opening.js')
  let opening=packLoader.then(({fetchPack})=>fetchPack('opening')).catch(()=>new Map())
- const forestAssets=import('./forest-assets.js?v=ee95b5775669')
+ const forestAssets=import('./forest-assets.js?v=4c14d319c336')
  forestAssets.catch(()=>{}) // The loading screen handles import failures.
 </script>
 <style>

@@ -3,10 +3,10 @@ import {canvasMap,grain} from './fabrication.js?v=48'
 
 const {cos,sin,PI,atan2,hypot}=Math
 const shops=[
- ['Buchhandlung','SEIT 1862'],['Aachener Printen','KONDITOREI'],['Zum Löwen','GASTHAUS'],
- ['Goldschmiede','ATELIER'],['Kaffeehaus','AM MARKT'],['Die alte Mühle','BÄCKEREI'],
- ['Apotheke','AM DOM'],['RWTH Aachen','R O B O T I K'],['Weinstube','ZUM ADLER'],
- ['Blumenhaus','FLORISTIK'],['Uhren & Schmuck','MEISTERWERKSTATT'],['Bäckerei','AM TOR']
+ ['Buch am Hof','BUCHHANDLUNG'],['Printenstube','AACHENER SPEZIALITÄTEN'],['Zum Granusturm','GASTHAUS'],
+ ['Feingold','GOLDSCHMIEDE'],['Café Pfalz','KAFFEE & KUCHEN'],['Mühlenbrot','BACKSTUBE'],
+ ['Dom-Apotheke','APOTHEKE'],['RWTH Aachen','Robotics Lab'],['Karls Keller','WEINHAUS'],
+ ['Blütezeit','FLORISTIK'],['Zeigerwerk','UHREN & SCHMUCK'],['Korn & Kruste','HANDWERKSBROT']
 ]
 // One sign painter’s atlas for the whole market.
 function shopSigns(){
@@ -25,9 +25,9 @@ function shopSigns(){
    c.lineWidth=1.5;c.strokeRect(24,23,976,210)
    c.fillStyle=i===7?'#f4f6fa':'#ffe9b6';c.textAlign='center'
    c.shadowColor='#000';c.shadowBlur=5;c.shadowOffsetY=3
-   c.font=i===7?'bold 102px Arial':'bold 100px Georgia,serif'
-   c.fillText(name,512,139,878)
-   c.fillStyle='#e9bd76';c.font='bold 33px Arial'
+   c.font=i===7?'bold 89px Arial':i%3===0?'600 93px Georgia,serif':i%3===1?'italic bold 114px Georgia,serif':'bold 92px Arial'
+   c.fillText(name,512,i===7?107:139,878)
+   c.fillStyle=i===7?'#ffdc95':'#e9bd76';c.font=i===7?'bold 72px Arial':'bold 33px Arial'
    c.fillText(subtitle,512,203)
    for(const side of [-1,1]){
     c.translate(512+side*355,190)
@@ -374,9 +374,9 @@ export async function buildTown({root,rock,rockN,stone,stoneN,wood,woodN,quality
  const windowLight=()=>rand()<.17?pick([0xd5995e,0x926641,0xe5ab67]):pick([0x2b2017,0x39332e,0x0d1721,0x2a2d30])
  // Katschhof paving. Narrow light bands divide the dark stone into bays.
  origin(0,0,0)
- box(setts,0xe5e7e9,0,-.075,-54,72,.15,128)
- for(let i=-3;i<=3;i++)box(marl,0xece3ce,i*4,.003,-51,.13,.012,72)
- for(let i=0;i<=18;i++)box(marl,0xece3ce,0,.004,-15-i*4,24,.012,.13)
+ box(setts,0xc7d1e1,0,-.075,-54,72,.15,128)
+ for(let i=-3;i<=3;i++)box(paint,0x747470,i*4,.005,-51,.105,.015,72)
+ for(let i=0;i<=18;i++)box(paint,0x747470,0,.006,-15-i*4,24,.015,.105)
  for(const side of [-1,1]){
   box(marl,0xd4c9bc,side*13.54,.009,-51,.28,.03,74)
   box(setts,0xf7eee1,side*15,.015,-51,2.69,.06,74)
@@ -510,7 +510,7 @@ export async function buildTown({root,rock,rockN,stone,stoneN,wood,woodN,quality
   lantern(door-.992,2.335)
  }
  function upper(w,y,height,style,color,detail){
-  const n=w<6.8&&style===0?2:w<7.95?3:4
+  const n=w<6.8&&style===0?2:w<7.95||style===3?3:4
   const gap=(w-.36)/n
   const trim=style===1?0xd2bea4:pick([0xbfb5a1,0x9d9483,0x66594b])
   const blinds=style!==1&&rand()<.58
@@ -581,7 +581,7 @@ export async function buildTown({root,rock,rockN,stone,stoneN,wood,woodN,quality
   const height=2.88+rand()*.419,ground=lab?4.765:3.83
   const h=ground+height*floors
   const material=style>=2?brick:lime
-  const color=style>=2?pick([0xe3d4c2,0xffeed8,0xc9bdb4]):pick(plaster)
+  const color=style>=2?pick([0xf1c9b7,0xffe2cd,0xd9cecc]):pick(plaster)
   const cloth=lab?0x1e4567:pick(shutters)
   const trim=style===1?timber:marl
   const molding=style===1?oak:0xefdbbc
@@ -608,10 +608,87 @@ export async function buildTown({root,rock,rockN,stone,stoneN,wood,woodN,quality
    for(let j=0;j<floors;j++)upper(width,ground+j*height,height,style,cloth,shopId>=0&&j===0)
   }
   face(w,id)
-  roofline(w,h,d,w*(.456+rand()*.19),style,material,color)
+  if(style===1||style===2)roofline(w,h,d,w*(.456+rand()*.19),style,material,color)
+  else{
+   // Slate ridges along the street, with zinc gutters and recessed dormers.
+   const rise=3.54+rand()*.53,pitch=atan2(rise,d/2)
+   for(const side of [-1,1]){
+    box(roof,0x778292,0,h+rise/2,-d/2+side*d/4,w+.035,.21,hypot(d/2,rise)+.42,0,side*pitch)
+    origin(x+side*w/2*cos(yaw)-d/2*sin(yaw),z-side*w/2*sin(yaw)-d/2*cos(yaw),yaw+side*PI/2)
+    triangle(material,color,h,0,d,rise)
+    origin(x,z,yaw)
+   }
+   box(metal,0x565450,0,h-.09,.24,w,.16,.19)
+   box(roof,0xa6a49e,0,h+rise,-d/2,w,.18,.28)
+   for(const side of [-1,1]){
+    const u=side*w*.213
+    box(roof,0x8a929a,u,h+1.25,-1.36,1.17,1.59,1.46)
+    box(marl,0xfaf3e2,u,h+1.25,-.603,.95,1.29,.14)
+    sheet(glass,0x242427,u,h+1.25,-.514,.79,1.13,[0,0,1,1])
+    box(paint,ivory,u,h+1.25,-.49,.051,1.17,.05)
+    box(roof,0x7a7875,u,h+2.06,-1.51,1.31,.15,2.13,0,.12)
+   }
+   box(brick,0xd8c0ae,w*.32,h+rise,-4,.7,1.92,.82)
+   box(marl,0xaea698,w*.32,h+rise+.97,-4,.82,.14,.93)
+  }
   if(sideWall){
    origin(x+sideWall*cos(yaw)*w/2-sin(yaw)*d/2,z-sideWall*sin(yaw)*w/2-cos(yaw)*d/2,yaw+sideWall*PI/2)
    face(d,id<0?(sideWall>0?1:5):-1)
+  }
+ }
+ // West side. A glazed museum, three copper-edged gables and the
+ // arcaded masonry of the cathedral precinct break up the shop fronts.
+ const windowBand=(x,y,w,h)=>{
+  sheet(glass,0x1d434a,x,y,.12,w,h,[0,0,1,1])
+  for(const sign of [-1,1]){
+   box(metal,0x3a4748,x+sign*w/2,y,.19,.085,h,.14)
+   box(metal,0x344547,x,y+sign*h/2,.19,w,.084,.16)
+  }
+ }
+ origin(16.28,-24,-PI/2)
+ box(lime,0xd8d7ca,0,4.77,-4,16,9.54,8)
+ box(metal,0x64807c,0,9.58,-4,16.12,.25,8.14)
+ for(let i=0;i<8;i++){
+  const u=(i-3.5)*2
+  windowBand(u,1.79,1.99,3.54)
+  for(let j=0;j<2;j++)windowBand(u,5.19+j*2.72,1.64,2.21)
+  box(metal,0x394541,u,2.91,.25,2,.065,.09)
+ }
+ const museum=new T.MeshStandardMaterial({vertexColors:true,map:canvasMap(1024,112,c=>{
+  c.fillStyle='#253331';c.fillRect(0,0,1024,112)
+  c.fillStyle='#ece9d5';c.font='bold 67px Arial';c.fillText('CENTRE CHARLEMAGNE',46,79)
+ })})
+ sheet(museum,0xffffff,0,3.43,.36,6.92,.757,[0,0,1,1])
+ origin(16.25,-62,-PI/2)
+ box(lime,0xf3f6f3,0,6,-4,12,12,8)
+ for(let i=-1;i<=1;i++){
+  const cx=i*4
+  for(let j=0;j<4;j++){
+   windowBand(cx,1.54+3*j,3.59,2.69)
+   box(metal,0x384a4a,cx,2.1+3*j,.21,3.58,.067,.12)
+  }
+  origin(16.25,-62+cx,-PI/2)
+  triangle(paint,0x40566a,12,.07,3.8,1.7)
+  for(const s of [-1,1]){
+   box(lime,0xffffff,s*1.92,6,.11,.145,12,.34)
+   box(metal,0x82ac9f,s,12.84,-3.94,2.75,.18,8.57,-s*.7)
+  }
+  origin(16.25,-62,-PI/2)
+ }
+ origin(16.33,-80,-PI/2)
+ box(marl,0xe5d6bd,0,3.44,-4,24,6.88,8)
+ box(roof,0x737e8b,0,8.54,-2,24,.21,5.63,0,.72)
+ box(roof,0x737e8b,0,8.54,-6,24,.21,5.63,0,-.72)
+ for(let j=0;j<10;j++){
+  const u=(j-4.5)*2.4
+  box(marl,0xe3d5be,u-1.16,3.15,.07,.31,6.31,.29)
+  for(const y of [1.05,4.05]){
+   windowBand(u,y+.61,.96,1.23)
+   for(let k=0;k<=12;k++){
+    const a=k*PI/12
+    box(marl,0xf6efdd,u+.62*cos(a),y+1.2+.62*sin(a),.21,.19,.27,.22,a-PI/2)
+    if(k>0&&k<12)box(paint,0x272623,u+.45*cos(a),y+1.2+.25*sin(a),.11,.145,.52*sin(a),.065)
+   }
   }
  }
  // Continuous street fronts enclose the east and west sides of the square.
@@ -622,8 +699,9 @@ export async function buildTown({root,rock,rockN,stone,stoneN,wood,woodN,quality
   house(side*17.98,-16,PI,3.88,6.2,2,west?0:3,-1)
   const fronts=west?
    [[3,3,-1],[2,0,2],[2,3,7],[2,1,6],[3,0,8],[2,2,-1],[2,0,9],[3,3,-1],[2,1,-1],[2,0,-1]]:
-   [[2,0,-1],[3,3,-1],[2,1,0],[3,3,3],[2,0,4],[2,1,1],[3,0,10],[2,1,11],[2,2,-1],[3,3,-1]]
+   [[2,0,-1],[3,3,-1],[2,0,0],[3,3,3],[2,0,4],[2,3,1],[3,0,10],[2,3,11],[2,0,-1],[3,3,-1]]
   fronts.forEach(([stories,style,shop],i)=>{
+   if(west&&(i<2||i>=6))return
    house((shop===7?16:16.12+rand()*.19)*side,-20-i*8,yaw,8,8.25,stories,style,shop)
   })
   for(let j=0;j<7;j++){
@@ -670,9 +748,9 @@ export async function buildTown({root,rock,rockN,stone,stoneN,wood,woodN,quality
    origin(x,z,yaw)
   }
  }
- guild(-16.05,-42.32,PI/2,0)
- guild(16.05,-41.59,-PI/2,1)
- guild(16.06,-53.54,-PI/2,2)
+ guild(-16.05,-33.25,PI/2,0)
+ guild(-16.05,-71.22,PI/2,1)
+ guild(16.06,-45.54,-PI/2,2)
  guild(16,-32.35,-PI/2,3)
  finish()
 }

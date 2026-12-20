@@ -159,6 +159,12 @@ export async function cathedral({root,stone,stoneN,wood}){
  }
  cross(tower,1.47,41.36,1.14)
  // Octagonal drum under a curved slate cap and copper lantern.
+ // The elevated gallery reads against the sky between tower and octagon.
+ for(const height of [16.93,18.54,20.75]){
+  box(trim,6.65,height,1.2,4.1,.21,1.88)
+  for(let j=0;j<5;j++)box(wall,5.47+j*.62,height+.35,2,.13,.71,.15)
+ }
+ box(lead,6.69,21.14,1.2,4.1,.64,1.73)
  const x=0,z=-.45
  drum(wall,x,z,0,12.5,7.42,7.42,16)
  drum(lead,x,z,12.5,3.3,7.69,5.6,16)

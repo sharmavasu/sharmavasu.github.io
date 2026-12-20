@@ -354,5 +354,7 @@ export async function createTiger(scene,cam,ground,obstacles){
    old.needsUpdate=true
   }
  }
- return {start,update,wait,shade,reset,place,refineCoat,moveTo(world){world.add(body,bounce)},get position(){return body.position},get heading(){return body.rotation.y},get onTrail(){return onTrail}}
+ return {start,update,wait,shade,reset,place,refineCoat,moveTo(world){world.add(body)},
+  prepareFor(renderer,camera,world){return renderer.compileAsync(body,camera,world)},
+  get position(){return body.position},get heading(){return body.rotation.y},get onTrail(){return onTrail}}
 }

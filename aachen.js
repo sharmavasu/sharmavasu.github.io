@@ -11,9 +11,10 @@ import {skyDome} from './valley.js?v=66'
 
 const el=id=>document.getElementById(id)
 const {smoothstep}=T.MathUtils
+const nextFrame=()=>new Promise(resolve=>requestAnimationFrame(resolve))
 const walk=[
  [0,'Welcome to Aachen. That’s the Dom. We’re standing in the Katschhof, right in the heart of the old city.'],
- [34,'See the twin towers of the Rathaus? That’s how I find my way. You can follow the smell of fresh bread.']
+ [34,'That’s the Rathaus, built on the foundations of Charlemagne’s royal hall. He needed a throne to command attention. I just walk in.']
 ]
 export function aachen({renderer,scene,cam,navigation,tiger,narrator,ground,...textures}){
  // Nothing in Aachen can enter the lake's reflection or the forest shadow pass.
@@ -46,7 +47,7 @@ export function aachen({renderer,scene,cam,navigation,tiger,narrator,ground,...t
   if(opening>=.95)aim.x-=Math.max(0,target-shoreWalk.length)
  }}
  const lead={heading:0,lead(aim){steps.atDistance(reading.along+5.1,aim)}}
- let state='off',request,lab,age=0,next=0,ready=false
+ let state='off',request,lab,age=0,next=0,ready=false,previewValid=false
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
  const touch=matchMedia('(pointer:coarse)').matches
  const panels={loading:'town-wait',offer:'lab-door',finish:'town-end',near:'lab-hint'}
@@ -56,23 +57,77 @@ export function aachen({renderer,scene,cam,navigation,tiger,narrator,ground,...t
   hud.hidden=!panels[mode]
   for(const [key,id] of Object.entries(panels))el(id).hidden=key!==mode
  }
+ // A render target is also used while preparing shaders. Never leave it
+ // bound across a frame boundary or touch the active world's shadow flag.
+ function inPortal(fn){
+  const target=renderer.getRenderTarget(),refresh=renderer.shadowMap.needsUpdate
+  try{
+   renderer.setRenderTarget(ring.target)
+   return fn()
+  }finally{
+   renderer.setRenderTarget(target)
+   renderer.shadowMap.needsUpdate=refresh
+  }
+ }
+ function paintSquare(aperture,initial=false){
+  squareView(preview)
+  preview.aspect=T.MathUtils.lerp(cam.aspect,1,aperture)
+  preview.fov=T.MathUtils.lerp(cam.fov,59,aperture)
+  preview.updateProjectionMatrix()
+  inPortal(()=>{
+   renderer.shadowMap.needsUpdate=initial
+   renderer.render(town,preview)
+  })
+  previewValid=!through&&aperture===1
+ }
+ async function prepare(){
+  const center=threshold.clone()
+  center.y=ground(center.x,center.z)+1.34
+  // The emissive ring and ground glow need no extra light in the forest.
+  ring??=portal(scene,reduced,center,Math.PI/2,false)
+  const group=new T.Group(),options={root:group,...textures}
+  await Promise.all([
+   buildTown(options),
+   cathedral(options).then(async materials=>{
+    await nextFrame()
+    rathaus(group,materials)
+   })
+  ])
+  await nextFrame()
+  updateMarket=market({...options,tiger})
+  skyDome(town,sunlight)
+  root.add(group)
+  squareView(preview)
+  // Compile for the actual light counts and linear offscreen colour space.
+  // The tiger stays in the forest until he physically reaches the opening.
+  await nextFrame()
+  await inPortal(()=>Promise.all([
+   renderer.compileAsync(town,preview),tiger.prepareFor(renderer,preview,town),ring.prepare(renderer,cam)
+  ]))
+  const maps=new Set()
+  group.traverse(({material})=>{
+   if(material?.map)maps.add(material.map)
+   if(material?.normalMap)maps.add(material.normalMap)
+  })
+  let count=0
+  for(const map of maps){
+   if(++count%3===0)await nextFrame()
+   renderer.initTexture(map)
+  }
+  await nextFrame()
+  updateMarket()
+  paintSquare(1,true)
+  ready=true
+  if(state==='loading')resumeShore()
+ }
  function warm(){
   if(ready||request)return
-  const group=new T.Group(),options={root:group,...textures}
-  request=Promise.all([buildTown(options),cathedral(options).then(materials=>rathaus(group,materials))])
-   .then(()=>{
-    updateMarket=market({...options,tiger})
-    skyDome(town,sunlight)
-    root.add(group)
-    ready=true
-    if(state==='loading')resumeShore()
-   }).catch(error=>{
-    request=null
-    console.error('Aachen could not load',error)
-    if(state==='loading'){
-     el('town-wait').textContent='Aachen couldn’t load. Choose Aachen in Scenes to retry.'
-    }
-   })
+  request=prepare().catch(error=>{
+   request=null
+   root.clear()
+   console.error('Aachen could not load',error)
+   if(state==='loading')el('town-wait').textContent='Aachen couldn’t load. Choose Aachen in Scenes to retry.'
+  })
  }
  function clear(){
   if(through)tiger.moveTo(scene)
@@ -89,9 +144,6 @@ export function aachen({renderer,scene,cam,navigation,tiger,narrator,ground,...t
   next=0
   el('town-wait').textContent='Opening the way to Aachen…'
   warm()
-  const center=threshold.clone()
-  center.y=ground(center.x,center.z)+1.34
-  ring??=portal(scene,reduced,center,Math.PI/2)
   from.copy(cam.quaternion)
   to.setFromEuler(new T.Euler(-.04,1.1,0,'YXZ'))
   shoreWalk.project(cam.position.x,cam.position.z,reading)
@@ -122,13 +174,12 @@ export function aachen({renderer,scene,cam,navigation,tiger,narrator,ground,...t
    shoreLine=true
    narrator.say('Freiburg was a visit. This time, Vasu was leaving India to make a home in Germany.')
   }
-  if(remaining<9.5&&ready){
-   if(!opening){renderer.shadowMap.needsUpdate=true;chime(293.66)}
-   opening=reduced?1:Math.min(1,opening+dt*.94)
+  if(remaining<14.5&&ready){
+   if(!opening)chime(293.66)
+   opening=reduced?1:Math.min(1,opening+dt*1.5)
   }
   if(!through&&opening===1&&tiger.position.x<=threshold.x+.04)sendBagh()
   if(remaining<3&&!ready){
-   navigation.pause()
    show('loading')
    warm()
    return waitHere
@@ -219,7 +270,7 @@ export function aachen({renderer,scene,cam,navigation,tiger,narrator,ground,...t
    point.z+=.63*Math.cos(tiger.heading)
    point.lerp(station,.34)
    const yaw=Math.atan2(p.x-point.x,p.z-point.z)
-   to.setFromEuler(new T.Euler(-.045,yaw,0,'YXZ'))
+   to.setFromEuler(new T.Euler(.033,yaw,0,'YXZ'))
    if(!reduced||age>=1.04)cam.quaternion.copy(from).slerp(to,t)
    // Curve away from the doorway to turn back to the visitor.
    const a=tiger.heading+1.24
@@ -242,19 +293,13 @@ export function aachen({renderer,scene,cam,navigation,tiger,narrator,ground,...t
   render(draw){draw(0,false,null,town,sun,sunlight)},
   animate(time){
    if(!opening)return
-   updateMarket(reduced?0:time)
+   updateMarket()
    if(across)return
    const aperture=smoothstep(cam.position.x-threshold.x,.4,3.5)
-   squareView(preview)
-   preview.aspect=T.MathUtils.lerp(cam.aspect,1,aperture)
-   preview.fov=T.MathUtils.lerp(cam.fov,59,aperture)
-   preview.updateProjectionMatrix()
    ring.frameExit(cam,aperture)
    ring.animate(time,smoothstep(opening,0,1))
-   const previous=renderer.getRenderTarget()
-   renderer.setRenderTarget(ring.target)
-   renderer.render(town,preview)
-   renderer.setRenderTarget(previous)
+   // The view stays fixed until Bagh crosses or the viewer nears the rim.
+   if(!previewValid||through||aperture<1)paintSquare(aperture)
   },
   draw(dt,time){lab.draw(dt,time)},
   height(x,z){return z<squareZ?pavement:ground(x,z)},
