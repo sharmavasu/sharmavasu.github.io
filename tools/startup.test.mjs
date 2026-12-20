@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {statSync,readFileSync} from 'node:fs'
-import {chooseQuality,materialPath,maskPath,modelPath,textures,unpack,trees,grove} from '../forest-assets.js'
+import {chooseQuality,modelPath,startupFiles,unpack,trees,grove} from '../forest-assets.js'
 import {gunzipSync} from 'node:zlib'
 
 const size=file=>statSync(new URL('../'+file,import.meta.url)).size
@@ -17,26 +17,12 @@ test('the requested detail takes precedence over automatic selection',()=>{
 })
 
 function payload(quality){
- const files=new Set(['forest/rise.webp','forest/mips/fir.webp','forest/freiburg.webp',
-  'forest/canopy.mp3','forest/roar.wav',maskPath('fir_tree_01',quality),
-  modelPath('welcome','balanced'),modelPath('bengal','balanced')])
- for(const name of [...textures,'study.png'])files.add(materialPath(name,quality))
- if(quality!=='compact'){
-  for(const name of [...trees,...grove])files.add(modelPath(name,quality))
-  for(const name of [...trees,...grove.slice(0,3)])files.add(maskPath(name,quality))
- }
- if(quality==='balanced'){
-  for(const name of ['manali','trisul']){
-   files.add('forest/optimized/'+name+'.webp')
-   files.add('forest/optimized/'+name+'.heights.gz')
-  }
- }else{
-  const dir=quality==='compact'?'forest/mips/':'forest/'
-  files.add(dir+'manali.relief')
-  files.add(dir+'trisul.bin')
- }
- return [...files].reduce((sum,file)=>sum+size(file),0)
+ return startupFiles(quality).reduce((sum,file)=>sum+size(file),0)
 }
+test('the public script bundle matches the sources',async()=>{
+ const {execFileSync}=await import('node:child_process')
+ execFileSync(process.execPath,['tools/build-site.mjs','--check'],{cwd:new URL('../',import.meta.url)})
+})
 test('the installed startup assets fit the per-mode download budgets',t=>{
  for(const [quality,limit] of [['compact',7000000],['balanced',21500000],['full',120000000]]){
   const actual=payload(quality)

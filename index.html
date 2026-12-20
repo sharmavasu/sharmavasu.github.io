@@ -4,14 +4,31 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>The Journey · Vasu Sharma</title>
 <meta name="description" content="Meet Bagh, follow a Himalayan forest trail, take Vasu Sharma’s quiz, build cars with Inspired Karters, fly a power kite over Freiburg, and use magnetic fields to wake a quasar.">
-<link rel="modulepreload" href="./three.module.js">
-<link rel="modulepreload" href="./forest-assets.js?v=66">
-<link rel="modulepreload" href="./journey.js?v=66">
-<link rel="modulepreload" href="./GLTFLoader.js">
-<link rel="modulepreload" href="./meshopt_decoder.mjs">
-<link rel="preload" href="./forest/optimized/welcome.glb.gz" as="fetch" crossorigin>
-<link rel="preload" href="./forest/optimized/bengal.glb.gz" as="fetch" crossorigin>
-<link rel="preload" href="./forest/rise.webp" as="image" crossorigin>
+<link rel="modulepreload" href="./assets.js">
+<link rel="modulepreload" href="./forest-assets.js?v=5f6401a89ff6">
+<script>
+ const localPreview=['127.0.0.1','localhost','[::1]'].includes(location.hostname)
+ const useSource=localPreview&&!new URLSearchParams(location.search).has('bundle')
+ const gameModule=useSource?'./journey.js?v=66':'./game.bundle.js?v=5f6401a89ff6'
+ const gameLink=document.createElement('link')
+ gameLink.rel='modulepreload'
+ gameLink.href=gameModule
+ document.head.append(gameLink)
+ // Start only the chosen forest while the browser loads and parses the game.
+ const forestQuality=import('./forest-assets.js?v=5f6401a89ff6').then(({chooseQuality,startupFiles})=>{
+  const quality=chooseQuality(location.search,navigator,matchMedia('(pointer: coarse)').matches)
+  for(const file of startupFiles(quality)){
+   const link=document.createElement('link')
+   link.rel='preload'
+   link.as=/\.(webp|png|jpg)$/.test(file)?'image':'fetch'
+   link.crossOrigin='anonymous'
+   link.href=file
+   document.head.append(link)
+  }
+  return quality
+ })
+ forestQuality.catch(()=>{}) // The loading screen below presents errors and retry.
+</script>
 <style>
 #loading{position:fixed;inset:0;z-index:8;display:grid;place-content:center;justify-items:center;gap:18px;background:radial-gradient(ellipse at 50% 30%,#25392c,#0a120e 75%);text-align:center;color:#fff7e6}
 #loading h1{font:italic clamp(32px,6vw,52px) Georgia,serif;margin:0}
@@ -313,14 +330,13 @@ button[aria-pressed=false] .waves,button[aria-pressed=true] .muted{display:none}
  observer.observe(loading.querySelector('progress'),{attributes:true})
  watchProgress()
  try{
-  const {chooseQuality}=await import('./forest-assets.js?v=66')
-  const quality=chooseQuality(location.search,navigator,matchMedia('(pointer: coarse)').matches)
+  const quality=await forestQuality
   loading.dataset.quality=quality
   const active=loading.querySelector('a[href="?quality='+quality+'"]')
   active.removeAttribute('href')
   active.setAttribute('aria-current','true')
   loading.querySelector('p').textContent='Loading the forest…'
-  await import('./journey.js?v=66')
+  await import(gameModule)
   window.removeEventListener('keydown',blockInput,true)
   loading.remove()
   // Optional local diagnostics. No analytics, storage or network calls.

@@ -51,3 +51,26 @@ export async function loadPacked(loader,name,fallback){
  }
  return loadAsset(loader,fallback)
 }
+
+// Share the browser's preload list with the per-quality download budget.
+export function startupFiles(quality){
+ const files=new Set(['forest/rise.webp','forest/mips/fir.webp','forest/freiburg.webp',
+  'forest/canopy.mp3','forest/roar.wav',maskPath('fir_tree_01',quality),
+  modelPath('welcome','balanced'),modelPath('bengal','balanced')])
+ for(const name of [...textures,'study.png'])files.add(materialPath(name,quality))
+ if(quality!=='compact'){
+  for(const name of [...trees,...grove])files.add(modelPath(name,quality))
+  for(const name of [...trees,...grove.slice(0,3)])files.add(maskPath(name,quality))
+ }
+ if(quality==='balanced'){
+  for(const name of ['manali','trisul']){
+   files.add('forest/optimized/'+name+'.webp')
+   files.add('forest/optimized/'+name+'.heights.gz')
+  }
+ }else{
+  const dir=quality==='compact'?'forest/mips/':'forest/'
+  files.add(dir+'manali.relief')
+  files.add(dir+'trisul.bin?v=2')
+ }
+ return [...files]
+}
