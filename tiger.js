@@ -1,5 +1,5 @@
 import {companion} from './companion.js?v=35'
-import {roarAtLaunch} from './soundscape.js?v=54'
+import {roarAtLaunch} from './soundscape.js?v=63'
 import {muzzle} from './muzzle.js?v=35'
 import {loadAsset} from './assets.js'
 import {skin} from './skin.js?v=35'

@@ -88,7 +88,11 @@ export function valley(scene,rock,normal,shore,farBank,[data,summits],preview){
   const gorge=T.MathUtils.smoothstep(bank,2,26)
   const margin=Math.hypot(Math.max(0,Math.abs(wx-3)-25),Math.max(0,-84-wz,wz-31))
   const slope=T.MathUtils.smoothstep(margin,19,135)
-  p.setY(i,T.MathUtils.lerp(-8,Math.max(-4,y*(.405+.38*shoulder)),gorge*slope))
+  // Carve a glacial basin under the existing survey, keeping irregular
+  // headlands and the original high peaks in both the eye and mirror.
+  const rim=Math.hypot((wx+16*Math.sin(wz*.028))/163,(wz+148)/170)
+  const lake=T.MathUtils.smoothstep(-wz,75,123)*(1-T.MathUtils.smoothstep(rim,.69,1.13))
+  p.setY(i,T.MathUtils.lerp(-8,Math.max(-4,y*(.405+.38*shoulder)),gorge*slope*(1-lake)))
  }
  terrain.computeVertexNormals()
  const ridge=new T.Mesh(terrain,new T.ShaderMaterial({

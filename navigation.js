@@ -1,5 +1,5 @@
 import * as T from './three.module.js'
-import {audio} from './soundscape.js?v=54'
+import {audio} from './soundscape.js?v=63'
 
 const {sin,cos,hypot,PI}=Math
 const {clamp,damp}=T.MathUtils
@@ -10,6 +10,7 @@ export function controls(view,cam,ground,obstacles){
  const startZ=Math.max(4.9,4.05/(cam.aspect*Math.tan(cam.fov*PI/360))-2.15)
  const input={x:0,z:Math.min(startZ,10),yaw:0,pitch:-.006}
  let drag,stick,walk=0,eye=1.54,locked=false,sway=0
+ let crossing='off'
  let pastBagh=false,lookDelay=0
  let yaw=0,pitch=input.pitch,turnSpeed=0,tiltSpeed=0,vx=0,vz=0
  const held=(...codes)=>+codes.some(c=>keys.has(c))
@@ -60,7 +61,7 @@ export function controls(view,cam,ground,obstacles){
   const {x,z}=input
   let nx=x+dx,nz=z+dz
   const depth=ground(nx,nz)
-  if(depth<-.46){
+  if(depth<-.46&&crossing!=='swim'){
    // Project the blocked component onto the local shoreline tangent.
    const a=ground(nx+.06,nz)-ground(nx-.06,nz)
    const b=ground(nx,nz+.06)-ground(nx,nz-.06)
@@ -75,7 +76,8 @@ export function controls(view,cam,ground,obstacles){
    if(d<r&&d>0){nx=ox+a*r/d;nz=oz+b*r/d}
   }
   input.x=clamp(nx,pastBagh?-22:-16,28)
-  input.z=clamp(nz,pastBagh?-83.6:-18.8,31)
+  const limit=crossing==='swim'?-115:crossing==='approach'?-98.5:pastBagh?-83.6:-18.8
+  input.z=clamp(nz,limit,crossing==='swim'?-97:31)
   return hypot(input.x-x,input.z-z)
  }
  function move(dt,guide,follow){
@@ -122,7 +124,7 @@ export function controls(view,cam,ground,obstacles){
   sway=damp(sway,reduced?0:Math.min(1,distance/Math.max(dt,.001)/2.4),11,dt)
   const {x,z}=input
   const floor=.5*ground(x,z)+.125*(ground(x+.22,z)+ground(x-.22,z)+ground(x,z+.22)+ground(x,z-.22))
-  eye=damp(eye,1.55+floor,10,dt)
+  eye=damp(eye,Math.max(.135,1.55+floor),10,dt)
   cam.position.set(x,eye+.011*sway*sin(walk),z)
   cam.rotation.set(input.pitch,input.yaw,0,'YXZ')
   if(!pastBagh&&z< -17&&x> -1.6&&x<1.35){
@@ -150,11 +152,12 @@ export function controls(view,cam,ground,obstacles){
   hint.style.opacity=1
  }
  function reset(){
+  crossing='off'
   pause()
   cam.position.set(0,1.55,Math.min(startZ,10))
   cam.rotation.set(-.006,0,0,'YXZ')
   resume(initialHint)
   pastBagh=false
  }
- return {input,move,resume,pause,reset}
+ return {input,move,resume,pause,reset,setCrossing(mode){crossing=mode}}
 }

@@ -42,10 +42,8 @@ export function conversation(view,narrator){
    metAt=elapsed
    introduction.hidden=true
    narrator.tell([
-    'Forgive me. I do enjoy making an entrance.',
-    'My name is Bagh. I’ve been expecting you.',
-    'I imagine you’re here to learn a little about Vasu.',
-    'If you’re in a hurry, I do know a shortcut.'
+    'Forgive me. Vasu suggested a friendly wave. I felt the occasion called for something a little more memorable.',
+    'I’m Bagh. You’re here for Vasu, I take it? If you’re in a hurry, I do know a shortcut.'
    ],()=>{introduction.hidden=false})
   }
   if(next==='leaving'){
@@ -57,7 +55,7 @@ export function conversation(view,narrator){
   if(stage==='rise')show('choice')
   else if(stage==='choice'||stage==='contact')show('leaving')
  }
- view.addEventListener('click',()=>{if(stage==='rise')next()})
+
  prompt.onclick=next
  panel.querySelector('#details').onclick=()=>show('contact')
  panel.querySelector('#explore').onclick=next
@@ -66,6 +64,7 @@ export function conversation(view,narrator){
  window.addEventListener('keydown',e=>{
   if(narrator.talking||stage==='approach'||stage==='leaving')return
   if(e.metaKey||e.ctrlKey||e.altKey||e.isComposing||['Tab','Control','Alt','Meta','Shift','CapsLock'].includes(e.key))return
+  if(stage==='rise'&&e.key!=='Enter')return
   if(stage==='contact'&&!['Enter','Escape'].includes(e.key))return
   if(stage==='choice'&&!['Enter','c','C'].includes(e.key))return
   if(e.target.matches('button,a')&&['Enter',' '].includes(e.key)){

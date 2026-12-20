@@ -1,4 +1,4 @@
-import {trailDistance} from './terrain.js?v=54'
+import {trailDistance} from './terrain.js?v=63'
 import * as T from './three.module.js'
 const {sin,cos,PI}=Math
 const V=T.Vector3
@@ -219,6 +219,7 @@ export function plantForest({clearing,shadeRoots,trail,atlas,scene,bark,barkN,br
   if(clearing(x,z,1.6)||(z< -18&&z> -37&&trailDistance(x,z)<(h<5?1.64:2.28)))return
   if(z< -68&&z> -85&&Math.abs(x-trail(z))<3.4+3.2*T.MathUtils.smoothstep(-z,68,73))return
   if(z< -51&&z> -90&&Math.abs(x-trail(z))<(z< -80?4.35:3.3))return
+  if(z< -88&&Math.abs(x-trail(z))<3.3)return
   shadeRoots(x,z,w)
   const bury=near?.17:Math.max(.27,.48*w)+.78*T.MathUtils.smoothstep(Math.abs(z),36,63)
   const base=Math.min(ground(x,z),ground(x+.18*w,z),ground(x-.18*w,z),ground(x,z-.27*w),ground(x,z+.27*w))
@@ -294,6 +295,10 @@ export function plantForest({clearing,shadeRoots,trail,atlas,scene,bark,barkN,br
  for(let i=0;i<44;i++){
   const x=-32+rand()*43,z=-95-rand()*5.5
   if(Math.abs(x-trail(z))>1.7)plant(x,z,5+rand()*11,false)
+ }
+ for(let i=0;i<85;i++){
+  const x=-43+rand()*85,z=-90-rand()*12.5
+  if(Math.abs(x-trail(z))>6&&ground(x,z)>.37)plant(x,z,4+rand()*9,false)
  }
  for(const [index,trees] of groups){
   const [wood,sprays,tips,sprigs]=buildTree(index,index<6)

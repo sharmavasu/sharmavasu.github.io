@@ -1,0 +1,77 @@
+#immersion{position:fixed;inset:0;pointer-events:none;z-index:4;background:linear-gradient(#0b5b6e,#032032 40%,#030819)}
+#crossing,#drive{position:fixed;z-index:3;inset:0;pointer-events:none;text-align:center;text-shadow:0 2px 8px #020815cc;color:#fffaef}
+:is(#crossing,#drive) [hidden]{display:none!important}
+:is(#crossing,#drive) button{pointer-events:auto;cursor:pointer;min-height:44px;padding:6px 14px;border:1px solid transparent;border-radius:8px;background:none;color:inherit;font:500 14px system-ui}
+:is(#crossing,#drive) button:hover{background-color:#ffffff20}
+:is(#crossing,#drive) kbd{border:1px solid #ffffff57;border-radius:5px;margin-right:7px;padding:4px 8px;font:500 12px system-ui;color:#ffe6ba}
+#crossing>div{position:absolute;inset:auto 0 0;padding:15vh 4vw max(4vh,16px);background:linear-gradient(transparent,#041017c7 55%,#040d14eb);animation:appear .6s ease-out}
+#crossing p{max-width:690px;margin:0 auto 18px;font:clamp(19px,min(3vh,2.7vw),27px)/1.35 Georgia,serif;text-wrap:balance}
+#crossing .choices,#drive-actions,#meters{display:flex;align-items:center;justify-content:center;gap:16px}
+#crossing :is(#wade,#reconsider,#again){background-color:#ffdaa41c;border-color:#ffe2ad77}
+#crossing #paddle{font:15px system-ui;padding-top:6vh}
+#paddle button{margin-left:16px}
+#drive header{position:absolute;top:max(4vh,22px);width:100%}
+#drive .spaced{text-transform:uppercase;letter-spacing:.24em;font:600 11px system-ui;color:#8de5ee}
+#drive h2{font:normal clamp(25px,4vh,42px)/1.18 Georgia,serif;margin:.22em 0}
+#console{position:absolute;bottom:max(1.2vh,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(580px,94vw)}
+#meters{gap:clamp(14px,4vw,42px);font-size:12px;color:#aec1d2}
+#meters b{font:500 15px system-ui;font-variant-numeric:tabular-nums;color:#fff;margin-left:5px}
+#meters .hot{color:#ff9c7d}
+#lock{height:2px;background:#52667287;width:84%;margin:12px auto 0}
+#lock div{height:100%;background:#9bfaff;box-shadow:0 0 9px #80f7ff;transform-origin:left}
+#drive-tip{margin:1.45vh auto .65vh;min-height:2.6em;max-width:48ch;text-wrap:balance;font:clamp(14px,1.82vh,17px)/1.35 system-ui}
+#drive[data-mode=done] #drive-tip,#drive[data-mode=fault] #drive-tip{font:clamp(17px,2.4vh,23px)/1.31 Georgia,serif;max-width:46ch}
+#drive :is(#restore-drive,#finish-drive){background:#94f0fa19;border-color:#95e9ff78}
+#drive-actions button{font-size:13px}
+#drive-actions{gap:5px}
+#drive-actions kbd{color:#b2eaf5}
+@media(max-width:710px){
+ #drive header{top:72px}
+ #drive h2{font-size:24px}
+ #meters b{display:block;margin:2px auto 0}
+ #meters{gap:8vw}
+ #crossing kbd,#drive-actions kbd{display:table;margin:2px auto 5px}
+ #crossing #paddle button{display:block;margin:7px auto 0}
+ :is(#crossing,#drive) button{font-size:13px;padding:4px 9px}
+}
+@media(max-height:680px){
+ #drive header{top:15px}
+ #drive h2{font-size:20px}
+ #drive-tip{margin:4px auto;font-size:13px;min-height:0}
+ #drive #lock{margin-top:5px}
+ #drive #meters b{display:inline;font-size:13px}
+ #drive-actions button{min-height:32px;height:32px}
+ #drive-actions kbd{display:inline;margin-right:5px}
+}
+@media(max-height:550px) and (orientation:landscape){
+ #drive header{width:49%;left:49%;top:22%}
+ #console{width:48%;left:73%;bottom:auto;top:43%}
+ #drive #meters{gap:10px;font-size:11px}
+ #drive #meters b{display:block}
+ #drive #drive-tip{font-size:13px}
+ #drive-actions button{padding:1px 6px}
+}
+@media(pointer:coarse){
+ #drive-actions kbd,#crossing kbd{display:none}
+ #drive-actions button,#crossing button{border:1px solid #ffffff4f}
+}
+@media(prefers-reduced-motion:reduce){#crossing>div{animation:none}}
+body:has(#drive[data-mode=tuning]:not([hidden]))>canvas{cursor:crosshair}
+#console{background:radial-gradient(ellipse closest-side,#030618ca,transparent)}
+@media(max-width:710px){
+ #drive #meters{gap:4vw}
+}
+@media(max-width:710px) and (max-height:680px) and (orientation:portrait){
+ #drive header{top:62px}
+ #drive #meters b{display:block}
+}
+@media(max-height:550px) and (orientation:landscape){
+ #drive #meters{gap:6px}
+}
+
+#drive::before{content:"";position:absolute;inset:0;background:linear-gradient(#030519ad,transparent 19%,transparent 77%,#030519e0)}
+#drive header,#drive #console{text-shadow:0 1px 4px #050524,0 0 12px #030617}
+#drive #console{bottom:max(2vh,env(safe-area-inset-bottom))}
+#jet-charge{color:#9ef6ff!important}
+@media(max-height:550px) and (orientation:landscape){#drive #console{bottom:auto}}
+@media(max-height:680px) and (orientation:portrait){#drive header{top:60px}#drive #console{bottom:4px}}

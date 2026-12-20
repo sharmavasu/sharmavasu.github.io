@@ -1,7 +1,7 @@
 import {loadAsset} from './assets.js'
 import * as T from './three.module.js'
 import {GLTFLoader} from './GLTFLoader.js'
-import {clearing,trailDistance} from './terrain.js?v=54'
+import {clearing,trailDistance} from './terrain.js?v=63'
 
 const models=['fern_02','shrub_03','nettle_plant','rock_moss_set_01','pine_roots','dead_tree_trunk']
 const gltf=new GLTFLoader()
@@ -24,8 +24,8 @@ async function plant(name,index){
  })
 }
 
-export async function populate({scene,ground,shore,farBank,trail,rand,add,batch}){
- const groups=await Promise.all(models.map(plant))
+export async function populate({scene,ground,shore,farBank,trail,rand,add,batch},loaded){
+ const groups=await Promise.all(models.map((name,i)=>plant(name,i).catch(()=>[]).finally(loaded)))
  const disturbance={value:0},wind={value:0}
  const [fern,shrub,nettle,moss,roots,log]=groups.map((group,index)=>group.map(mesh=>{
   const m=batch(mesh.geometry,mesh.material,320)

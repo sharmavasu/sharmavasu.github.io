@@ -58,7 +58,7 @@ export function narration(){
   lines=script.slice()
   advance()
  }
- // A reader can advance one sentence, but only the actual decision
+ // A reader can advance one passage, but only the actual decision
  // accepts shortcuts such as C for contact or Esc to go back.
  window.addEventListener('keydown',e=>{
   if(!dialogue||!el('scene-menu').hidden||e.ctrlKey||e.altKey||e.metaKey||e.isComposing)return
@@ -84,10 +84,12 @@ export function narration(){
   // A runner may reach the porch with part of the story still to tell.
   walk(1)
   const pending=remaining>.9?[text.textContent.slice(1,-1),...lines]:lines
-  tell([...pending,
-   'That curiosity found a home in competitive quizzing.',
-   'Vasu won quite a few competitions. He even founded the quiz club at his school.',
-   'He was rather proud of that.'
+  // Catch up on the walk in at most two passages. Keep the question
+  // with its setup when the visitor reaches the hut at a run.
+  const catchUp=[pending.slice(0,-3),pending.slice(-3)]
+   .filter(group=>group.length).map(group=>group.join(' '))
+  tell([...catchUp,
+   'Vasu went on to win quiz competitions and even founded his school’s quiz club. He was rather proud of that. Finally, someone else had to answer the questions.'
   ],()=>{prompt.hidden=false})
  }
  return {tick,tell,say,walk,porch,clear,

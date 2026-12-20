@@ -43,8 +43,9 @@ test('a fast walker can read the whole childhood story before taking a seat',t=>
   assert.ok(el('bagh-lines').hidden)
   n.tick(.7);n.tick(.1)
  }
- assert.equal(sequence.length,8)
- assert.equal(sequence[4],'“How do you know?”')
+ assert.equal(sequence.length,3)
+ assert.match(sequence[0],/mountains.*curious child/)
+ assert.match(sequence[1],/river.*How do you know[?]”/)
  assert.match(sequence.at(-1),/proud/)
  assert.equal(el('invitation').hidden,false)
 })
@@ -79,4 +80,23 @@ test('menu pauses a conversation, then the choice appears automatically',t=>{
  assert.equal(line(),'“Second”')
  for(let i=0;i<30;i++)n.tick(.1)
  assert.ok(done)
+})
+
+test('at every walking pace the porch needs at most three Enter presses',t=>{
+ const {n,press,el,line}=setup(t)
+ for(const progress of [.1,.35,.5,.78,.92]){
+  n.reset()
+  n.walk(progress)
+  n.tick(.1)
+  n.porch()
+  let passages=[]
+  while(n.talking&&passages.length<4){
+   assert.ok(el('invitation').hidden)
+   passages.push(line())
+   press('Enter')
+  }
+  assert.ok(passages.length<=3)
+  assert.match(passages.join(' '),/How do you know.*quiz club/)
+  assert.equal(el('invitation').hidden,false)
+ }
 })

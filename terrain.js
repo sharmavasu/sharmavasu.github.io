@@ -1,4 +1,4 @@
-import {project,route} from './riverbend.js?v=54'
+import {project,route} from './riverbend.js?v=63'
 import * as T from './three.module.js'
 
 const {sin,cos,abs,max}=Math
@@ -37,8 +37,8 @@ export function clearing(x,z,margin=0){
 // back down to the river. The exit puts the player on the descending bend.
 export const pass={x:-19.24,z:-64.78}
 export function trail(z){
- // Beyond the last stop, turn behind the spruce copse and over the saddle.
- if(z< -86)return site.x+9.7*smoothstep(-z,86,98)-5.5*smoothstep(-z,98,107)
+ // The last stretch turns through a stand of spruce, then levels at the lake.
+ if(z< -86)return site.x+8.4*smoothstep(-z,86,96)
  const path=.56*sin(.35*z)-.24-8*smoothstep(-z,24,41)+.82*bend(max(0,z))
  if(z< -18&&z> -32.5){
   // Approximate centre for distributing the understory along the banks.
@@ -64,7 +64,10 @@ function mainDistance(x,z){
  return transition===1?project(x,z):lerp(direct,project(x,z),transition)
 }
 
+// The beach and the shallows share one contour, in world metres.
+export const beach=x=>-103.8+.66*sin(.53*x)+1.18*sin(.22*x)+.22*sin(1.5*x)
 export function ground(x,z){
+ if(z<=-106.5)return -3
  const edge=max(shore(z)-x,x-farBank(z))
  const shallows=smoothstep(abs(z-12.6-.55*sin(x*.44)),1.9,3.8)
  const path=trail(z),offTrail=trailDistance(x,z)
@@ -80,13 +83,11 @@ export function ground(x,z){
  if(z< -80&&x<shore(z)){
   // Roll the hillside down towards the stream. Keep the path level until
   // Bagh is clear of the player, then let it climb to the skyline.
-  const crest=2.13*smoothstep(-z,88,97)
+  const crest=.73*smoothstep(-z,86,92)
   const folds=.32*cos(.62*x+.3*z)+.25*sin(.84*x-.28*z)
   const bank=(1.69+folds)*smoothstep(offTrail,1.2,6.4)+.13*max(0,path-x-4)
   const riseAtBend=.86+crest+bank
   rise=lerp(rise,riseAtBend,smoothstep(-z,80,91)*smoothstep(edge,.6,5)*(1-smoothstep(offTrail,11,22)))
-  // Tuck the final rows below the distant terrain behind the crest.
-  rise=lerp(rise,-10,smoothstep(-z,99,106.5)*smoothstep(edge,.1,5))
  }
  if(z< -18&&z> -39&&x> -19){
   // Preserve the height of the ambush clearing. Beyond it, a wooded
@@ -103,6 +104,16 @@ export function ground(x,z){
   const hillside=terrace+(ridge*hollow+spur)*apronHeight
   rise=lerp(rise,hillside,apron*(1-smoothstep(offTrail,4,12))*smoothstep(edge,.06,.82))
  }
+ if(z< -90){
+  const d=z-beach(x)
+  const bank=.15*d+.52*smoothstep(d,3,10)+smoothstep(offTrail,2,9)*smoothstep(d,0,8)*(1.5+.57*cos(x*.7))
+  const gravel=.034*sin(x*3+z)+.026*cos(x*6-z*2)
+  const sand=bank-.22+gravel-1.92*smoothstep(-d,0,2.6)
+  const blend=smoothstep(-z,90,98)
+  // Join the river through a narrow inlet on the eastern shore.
+  rise=lerp(rise,sand,blend)
+  if(blend===1)return sand-.87*smoothstep(-edge,0,1.2)
+ }
  const height=rise+.034*sin(z*1.5+x)+.024*sin(x*5-z*2)+wild*(.12*sin(x*2.2+z)*cos(z*1.3)+
    .38*sin(x*.8)*sin(z*.63)*smoothstep(edge,4,9)*(1-.7*climbing))
    -(.31+.64*shallows)*smoothstep(-edge,-.32,1.25)
@@ -115,10 +126,13 @@ export function ground(x,z){
 }
 
 export function waterGeometry(){
- const strip=new T.PlaneGeometry(1,192,1,768)
+ const strip=new T.PlaneGeometry(1,244,1,976).translate(0,26,0)
  const pos=strip.attributes.position,edges=[]
  for(let i=0;i<pos.count;i++){
-  const z=-pos.getY(i),left=shore(z),right=farBank(z)
+  const row=pos.getY(i),z=-row-.13*max(0,row-100)**2
+  const width=smoothstep(row,90,98)*64+smoothstep(row,98,149)*415
+  const left=shore(z)-width,right=farBank(z)+width
+  pos.setY(i,-z)
   pos.setX(i,i%2?right+.65:left-.65)
   edges.push(left,right)
  }

@@ -91,14 +91,14 @@ function firBark(mesh,bark,barkN){
 
 // Keep individual bounds on detailed meshes. A turn toward the river
 // should cull geometry in the grove behind the player.
-export async function woodland(scene,ground,obstacles,bark,barkN,atlas){
- const sources=await Promise.all(treeNames.map(treeModel))
+export async function woodland(scene,ground,obstacles,bark,barkN,atlas,loaded){
+ const sources=await Promise.all(treeNames.map(name=>treeModel(name).catch(()=>null).finally(loaded)))
  const maps=[bark,barkN].map(texture=>{
   const t=texture.clone()
   t.repeat.set(1,1)
   return t
  })
- sources[0].traverse(m=>{
+ sources[0]?.traverse(m=>{
   if(m.isMesh&&m.material.name==='fir_tree_01_trunk_c')firBark(m,...maps)
   if(m.material?.name==='fir_tree_01_twig'){
    atlas.map.dispose()
@@ -116,6 +116,7 @@ export async function woodland(scene,ground,obstacles,bark,barkN,atlas){
    [1.53,-8.6,.79],[17,-2.4,1.18],[16,11,.72],[-1.67,15,1.14]]
  ]
  for(const [i,species] of sites.entries())for(const [j,[x,z,s]] of species.entries()){
+  if(!sources[i])continue
   const tree=sources[i].clone()
   tree.position.set(x,ground(x,z)-(i===0?.21*s:.07),z)
   tree.scale.set(s*(.86+.12*(j%3)),s,s)

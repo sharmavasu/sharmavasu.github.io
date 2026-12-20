@@ -1,27 +1,32 @@
-import {preloadAudio} from './soundscape.js?v=54'
-import {narration} from './narration.js?v=54'
-import {meadow} from './meadow.js?v=54'
-import {freiburg} from './freiburg.js?v=54'
-import {karters} from './karters.js?v=54'
-import {createScenes} from './scenes.js?v=49'
+import {lakeChapter} from './lake.js?v=63'
+import {lakeside} from './lakeside.js?v=63'
+import {preloadAudio,nearbyBagh} from './soundscape.js?v=63'
+import {narration} from './narration.js?v=63'
+import {meadow} from './meadow.js?v=63'
+import {freiburg} from './freiburg.js?v=63'
+import {karters} from './karters.js?v=63'
+import {createScenes} from './scenes.js?v=63'
 import {buildHut} from './hut.js?v=35'
-import {firstBend} from './bend.js?v=54'
-import {conversation} from './bagh.js?v=54'
+import {firstBend} from './bend.js?v=63'
+import {conversation} from './bagh.js?v=63'
 import {visibility} from './visibility.js?v=37'
-import {clearing,site,trail,trailDistance,shore,farBank,ground,waterGeometry} from './terrain.js?v=54'
-import {plantForest} from './canopy.js?v=54'
+import {clearing,site,trail,trailDistance,shore,farBank,ground,waterGeometry} from './terrain.js?v=63'
+import {plantForest} from './canopy.js?v=63'
 import {understory} from './understory.js?v=35'
 import {details} from './floor.js?v=35'
 import {atmosphere} from './atmosphere.js?v=48'
-import {controls} from './navigation.js?v=55'
-import {valley,skyDome,surveys,sunlight} from './valley.js?v=54'
-import {woodland,sign,firAtlas} from './woodland.js?v=48'
+import {controls} from './navigation.js?v=63'
+import {valley,skyDome,surveys,sunlight} from './valley.js?v=63'
+import {woodland,sign,firAtlas} from './woodland.js?v=63'
 import {loadAsset} from './assets.js'
-import {populate} from './grove.js?v=54'
-import {createTiger} from './tiger.js?v=54'
+import {populate} from './grove.js?v=63'
+import {createTiger} from './tiger.js?v=63'
 import * as T from './three.module.js'
 import {Reflector} from './Reflector.js'
 
+const loading=document.querySelector('#loading')
+const compact=loading.dataset.quality==='compact'
+let smallSurvey=compact
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(60,1,.045,1500)
 const renderer=new T.WebGLRenderer({powerPreference:"high-performance"})
 document.body.prepend(renderer.domElement)
@@ -29,7 +34,7 @@ function resize(){
  cam.aspect=innerWidth/innerHeight
  cam.fov=cam.aspect<.8?78:61
  cam.updateProjectionMatrix()
- renderer.setPixelRatio(Math.min(devicePixelRatio,1.6))
+ renderer.setPixelRatio(Math.min(devicePixelRatio,compact?1.2:1.6))
  renderer.setSize(innerWidth,innerHeight)
 }
 onresize=resize;resize()
@@ -42,7 +47,8 @@ const loader=new T.TextureLoader()
 // introduce new obstacles while the visitor is walking.
 const obstacles=[]
 async function texture(file){
- const t=await loadAsset(loader,'forest/'+file)
+ const small=()=>loadAsset(loader,'forest/mips/'+file.replace(/\.\w+$/,'.webp'))
+ const t=await (compact?small():loadAsset(loader,'forest/'+file).catch(small))
  if(!file.includes("nor_gl"))t.colorSpace=T.SRGBColorSpace
  t.wrapS=t.wrapT=T.RepeatWrapping
  t.anisotropy=8
@@ -56,17 +62,24 @@ const textures=[
  'leaves_forest_ground_nor_gl.jpg','leafy_grass_nor_gl.jpg','ganges_river_pebbles_2k.jpg'
 ]
 const materials=textures.map(texture)
-const tasks=[...materials,texture('study.png'),firAtlas(),surveys(false),
+const tasks=[...materials,texture('study.png'),firAtlas(),compact?surveys(true):surveys(false).catch(()=>{
+  smallSurvey=true
+  return surveys(true)
+ }),
  createTiger(scene,cam,ground,obstacles),loadAsset(loader,'forest/freiburg.webp'),preloadAudio(),
  Promise.all([materials[5],materials[11]]).then(([wood,grain])=>sign(scene,wood,grain,obstacles,ground))]
-const loading=document.querySelector('#loading')
 const progress=loading.querySelector('progress')
-progress.max=tasks.length+5
+const extras=compact?0:10
+progress.max=tasks.length+5+extras
+function loaded(){
+ progress.value++
+ loading.querySelector('p').textContent='Loading the forest · '+Math.round(100*progress.value/progress.max)+'%'
+}
 progress.value=0
 const [rock,dirt,grass,stone,wood,bark,branch,stoneN,soilN,rockN,barkN,woodN,leaf,leafN,grassN,pebbles,
  study,atlas,terrain,tiger,backdrop]=await Promise.all(tasks.map(async task=>{
  const result=await task
- progress.value++
+ loaded()
  return result
 }))
 async function prepare(message){
@@ -85,7 +98,7 @@ scene.background=new T.Color(0x5494d6)
 scene.fog=new T.FogExp2(0x91acc1,.0071)
 
 skyDome(scene)
-valley(scene,rock,rockN,shore,farBank,terrain,false)
+valley(scene,rock,rockN,shore,farBank,terrain,smallSurvey)
 scene.add(new T.HemisphereLight(0xe5f4ff,0xc2af8f,2.34))
 const sun=new T.DirectionalLight(0xffebc7,5.87)
 sun.target.position.set(2,0,-3)
@@ -94,7 +107,7 @@ scene.add(sun,sun.target)
 renderer.shadowMap.enabled=true
 renderer.shadowMap.type=T.PCFSoftShadowMap
 Object.assign(sun.shadow.camera,{left:-37,right:37,bottom:-34,top:34,near:1,far:106})
-sun.shadow.mapSize.set(4096,4096)
+sun.shadow.mapSize.setScalar(compact?2048:4096)
 sun.shadow.normalBias=.023
 sun.shadow.bias=-.00012
 sun.castShadow=true
@@ -109,7 +122,7 @@ for(let i=0;i<pos.count;i++){
  pos.setY(i,ground(x,z))
  field.attributes.uv.setXY(i,x*.37,z*.37)
  const edge=trailDistance(x,z)+.09*sin(z*3.3)+.22*rand()
- weights.push(smoothstep(edge,.68,1.36))
+ weights.push(smoothstep(edge,.68,1.36)*(1-smoothstep(-z,99,103)))
 }
 field.computeVertexNormals()
 field.setAttribute('blend',new T.Float32BufferAttribute(weights,1))
@@ -189,18 +202,33 @@ uniform vec3 sunDirection;varying vec2 limits;varying vec3 world; uniform float 
    .22*ripple(dot(p,vec2(7.,28.))+sin(p.y*8.)*3.-t*2.3)+
    .12*ripple(dot(p,vec2(-15.,56.))+sin(p.x*17.)-t*4.);
  vec2 offset=vec2(.0012*ripple(p.y*15.+p.x*4.-t)+.0012*crossWave,wave*.006);
+ float radius=length(p-cameraPosition.xz);
+ float wake=smoothstep(103.,106.,-cameraPosition.z)*ripple(radius*16.-t*5.)*exp(-radius*.56);
+ offset.y+=.017*wake;
  vec2 uv=clamp(vUv.xy/vUv.w+offset,vec2(.002),vec2(.998));
  vec3 reflection=texture2D(tDiffuse,uv,.38).rgb;
  float fresnel=pow(1.-abs(normalize(cameraPosition-world).y),3.);
  vec3 pool=mix(vec3(.012,.112,.112),reflection*vec3(.84,.985,1.),.31+.66*fresnel);
+ float lake=smoothstep(95.,106.,-p.y);
+ float deep=smoothstep(103.,124.,-p.y);
+ // Grazing reflections of the hazy foothills get a cooler, softer
+ // highlight roll-off. Preserve the sun flecks and the river upstream.
+ float low=1.-smoothstep(.09,.34,abs(normalize(cameraPosition-world).y));
+ vec3 glacial=mix(vec3(.009,.19,.19),vec3(.007,.068,.108),deep);
+ vec3 mirror=reflection*mix(vec3(.79,.92,.97),vec3(.42,.65,.76),low);
+ mirror/=1.+low*.54*max(mirror.r,max(mirror.g,mirror.b));
+ pool=mix(pool,mix(glacial,mirror,.29+.61*fresnel),lake);
  float ford=1.-smoothstep(1.85,3.2,abs(p.y-12.6-.55*sin(p.x*.44)));
  float nearEdge=1.-smoothstep(.04,1.52,min(p.x-limits.x,limits.y-p.x));
+ float shoreZ=-103.8+.66*sin(.53*p.x)+1.18*sin(.22*p.x)+.22*sin(1.5*p.x);
+ nearEdge=max(nearEdge,lake*(1.-smoothstep(.1,3.8,shoreZ-p.y)));
  vec2 drift=vec2(wave,ripple(p.y*14.-t+wave))*.012;
  vec3 floorColor=texture2D(bed,p*.59+drift).rgb*vec3(.57,.92,.8);
  float glass=max(ford,nearEdge)*(1.-fresnel);
  pool=mix(pool,floorColor+.18*pool,glass*.77);
  float sparkle=dot(reflect(normalize(world-cameraPosition),normalize(vec3(.07*wave,1.,.042*ripple(p.x*30.-t)))),sunDirection);
- pool+=vec3(2.6,2.02,1.32)*pow(max(0.,sparkle),190.);
+ float glint=mix(1.,.18+.55*smoothstep(.05,.56,wave),lake);
+ pool+=vec3(2.6,2.02,1.32)*glint*pow(max(0.,sparkle),190.+lake*110.);
  gl_FragColor=vec4(pool+vec3(.07,.09,.11)*pow(max(0.,wave),14.),1.);
 `)
 
@@ -299,11 +327,12 @@ for(let i=0;i<1600;i++){
  const r=.034+rand()**4*.43
  add(gravel,x,ground(x,z)-.038,z,r,r*(.52+rand()*.33),r*1.17,rand()*6,new T.Color().setScalar(.81+rand()*2))
 }
+lakeside({scene,ground,rock,rockN,stone,stoneN,batch,add,clumps})
 const cabin=buildHut({scene,site,atlas:study,branch,wood,woodN,rock,rockN,stone,stoneN,obstacles})
 await prepare('Growing the forest…')
-const [animateGrove]=await Promise.all([
- populate({scene,ground,shore,farBank,trail,rand,add,batch}),
- woodland(scene,ground,obstacles,bark,barkN,atlas)
+const [animateGrove]=compact?[()=>{}]:await Promise.all([
+ populate({scene,ground,shore,farBank,trail,rand,add,batch},loaded),
+ woodland(scene,ground,obstacles,bark,barkN,atlas,loaded)
 ])
 await prepare('Preparing the garage and the kite…')
 const scenes=createScenes(jump)
@@ -315,12 +344,14 @@ const bend=firstBend(cam,navigation,cabin,ground,tiger,narrator)
 const workshop=karters({renderer,scene,cam,navigation,jump,previewTrail,narrator,leadOut:bend.leadOut,passBy:bend.passBy})
 workshop.prepare()
 const wind=freiburg({renderer,backdrop,cam,navigation,tiger,narrator,leadOut:bend.leadOut})
+const lake=lakeChapter({renderer,cam,navigation,tiger,narrator})
 const updateMeadow=meadow(scene)
 const cull=visibility(scene,cam,river)
 const draw=atmosphere(renderer,scene,cam,sun,sunlight)
 const clock=new T.Clock()
 let encounter=false,elapsed=0,focus=0,average=.03,movingUntil=0
 function jump(stage){
+ lake.clear()
  narrator.reset()
  wind.clear()
  workshop.clear()
@@ -342,6 +373,12 @@ function jump(stage){
  tiger.update(elapsed,intro,leaving,0,null)
  if(!tiger.onTrail)return
  if(stage==='garage'){workshop.enter(true);return}
+ if(stage==='lake'||stage==='motor'){
+  bend.restore('downstream')
+  if(stage==='lake')lake.arrive(true)
+  else lake.launch(true)
+  return
+ }
  if(stage==='freiburg'){
   bend.restore('downstream')
   wind.meet(true)
@@ -371,6 +408,7 @@ function previewTrail(target,time,dt,first){
  draw(0,true,target)
 }
 function checkpoint(){
+ if(lake.active)return lake.inSpace?'motor':'lake'
  if(wind.active())return 'freiburg'
  if(workshop.inside)return 'garage'
  if(!encounter)return 'forest'
@@ -386,7 +424,12 @@ scenes.track(scenes.initial)
 function frame(){
  const dt=min(.115,clock.getDelta()),time=clock.elapsedTime
  narrator.tick(dt)
- updateMeadow(time,cam.position,!workshop.inside&&!wind.airborne()&&bend.state==='downstream')
+ updateMeadow(time,cam.position,!lake.active&&!workshop.inside&&!wind.airborne()&&bend.state==='downstream')
+ if(lake.inSpace){
+  lake.draw(dt,time)
+  scenes.track('motor')
+  return
+ }
  if(wind.airborne()){
   wind.drawFlight(dt,time)
   return
@@ -400,8 +443,23 @@ function frame(){
   elapsed+=tiger.onTrail?dt:min(dt,.05)
   const {intro,leaving}=story.tick(elapsed)
   const walking=tiger.onTrail
-  let mark=walking&&!workshop.crossing&&!wind.active()?bend.tick(dt):null
-  if(walking&&bend.state==='downstream')mark=wind.guide(dt,mark)
+  if(walking&&!workshop.crossing&&!narrator.talking&&document.querySelector('#scene-menu').hidden&&
+     ['trail','explore','downstream','beyond','roam'].includes(bend.state)){
+   const p=tiger.position,d=p.distanceTo(cam.position)
+   const right=cam.matrixWorld.elements
+   nearbyBagh(dt,d,((p.x-cam.position.x)*right[0]+(p.z-cam.position.z)*right[2])/Math.max(d,.1))
+  }
+  let mark=null
+  if(walking&&!workshop.crossing){
+   if(lake.active)mark=lake.tick(dt,time)
+   else{
+    if(!wind.active())mark=bend.tick(dt)
+    if(bend.state==='downstream'){
+     mark=wind.guide(dt,mark)
+     if(wind.past&&input.z<=-97.6)lake.arrive()
+    }
+   }
+  }
   if(!workshop.crossing)tiger.update(elapsed,intro,leaving,dt,mark)
   if(!walking&&tiger.onTrail)resume(matchMedia('(pointer:coarse)').matches?'Left thumb to walk · Right to look':'W A S D to follow Bagh · Drag to look · Shift to run')
   focus=smoothstep(elapsed,.82,1.31)*(1-.56*smoothstep(intro,0,1))*(1-smoothstep(leaving,0,.88))

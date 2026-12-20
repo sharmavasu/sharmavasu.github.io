@@ -1,12 +1,12 @@
-import {quizProgress} from './quiz.js?v=54'
+import {quizProgress} from './quiz.js?v=63'
 import {dyno} from './dyno.js?v=48'
 import * as T from './three.module.js'
-import {portal,gate,yaw,revealRadius,enterRadius} from './portal.js?v=54'
+import {portal,gate,yaw,revealRadius,enterRadius} from './portal.js?v=63'
 import {garage} from './garage.js?v=48'
 import {fixture} from './fixture.js?v=48'
 import {assess,spec} from './notch.js?v=48'
 import {joint} from './buggy.js?v=48'
-import {insideGarage,audio,testJoint,rev} from './soundscape.js?v=54'
+import {insideGarage,audio,testJoint,rev} from './soundscape.js?v=63'
 
 const {clamp,lerp,smoothstep}=T.MathUtils
 const {sin,cos,hypot}=Math
@@ -412,9 +412,8 @@ export function karters({renderer,scene,cam,navigation,jump,previewTrail,narrato
     milestone=3
     navigation.pause()
     narrator.tell([
-     'While studying mechanical engineering, Vasu found a team that built cars from the ground up.',
-     'They called themselves the Inspired Karters.',
-     'Come. I think you’ll like this one.'
+     'While studying mechanical engineering, Vasu joined the Inspired Karters. They built their own racing cars from the ground up.',
+     'Four wheels, a roll cage and an engine. Seems a lot of trouble to go a little faster than a tiger.'
     ],()=>navigation.resume())
    }
    if(!narrator.talking&&distance<enterRadius&&stage!=='path')show('path')

@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>The Journey · Vasu Sharma</title>
-<meta name="description" content="Meet Bagh, follow a Himalayan forest trail, take Vasu Sharma’s quiz, build cars with Inspired Karters and fly a power kite over Freiburg.">
+<meta name="description" content="Meet Bagh, follow a Himalayan forest trail, take Vasu Sharma’s quiz, build cars with Inspired Karters, fly a power kite over Freiburg, and use magnetic fields to wake a quasar.">
 <link rel="modulepreload" href="./three.module.js">
 <link rel="preload" href="./forest/bengal.glb?v=8" as="fetch" crossorigin>
 <link rel="preload" href="./forest/rise.webp" as="image" crossorigin>
@@ -31,10 +31,11 @@ button:focus-visible{outline:2px solid white;outline-offset:3px}
 button[aria-pressed=false] .waves,button[aria-pressed=true] .muted{display:none}
 </style>
 <link rel="stylesheet" href="./bagh.css?v=48">
-<link rel="stylesheet" href="./chapters.css?v=54">
-<link rel="stylesheet" href="./karters.css?v=54">
-<link rel="stylesheet" href="./freiburg.css?v=54">
-<link rel="stylesheet" href="./narration.css?v=54">
+<link rel="stylesheet" href="./chapters.css?v=63">
+<link rel="stylesheet" href="./karters.css?v=63">
+<link rel="stylesheet" href="./freiburg.css?v=63">
+<link rel="stylesheet" href="./narration.css?v=63">
+<link rel="stylesheet" href="./lake.css?v=63">
 <link rel="license" href="./forest/credits.md">
 <div id="veil"></div>
 <footer></footer>
@@ -42,6 +43,7 @@ button[aria-pressed=false] .waves,button[aria-pressed=true] .muted{display:none}
  <h1>The Journey</h1>
  <progress aria-label="Loading the forest"></progress>
  <p role="status">Loading the forest…</p>
+ <a id="quality" href="?quality=compact">Load a smaller forest</a>
  <button id="retry" hidden>Try again</button>
  <a href="./profile.html">Vasu’s profile</a>
 </div>
@@ -67,9 +69,9 @@ button[aria-pressed=false] .waves,button[aria-pressed=true] .muted{display:none}
  <p id="bagh-line" aria-live="polite" aria-atomic="true"></p>
 </section>
 <div id="story" aria-live="polite">
- <button id="prompt" hidden>Press any key to continue.</button>
+ <button id="prompt" hidden>Press Enter to continue.</button>
  <section id="introduction" aria-label="Bagh" hidden>
-  <p>You can contact Vasu now, or come with me. I’ll show you where his journey began.</p>
+  <p>You can contact Vasu now, or come with me and see where it all began. I’m a much better guide than his résumé.</p>
   <div class="choices">
    <button id="details"><kbd>C</kbd> Contact Vasu</button>
    <button id="explore"><kbd>Enter</kbd> Continue the journey</button>
@@ -193,7 +195,7 @@ button[aria-pressed=false] .waves,button[aria-pressed=true] .muted{display:none}
 <div id="freiburg" hidden>
  <section id="wind-story" aria-label="Bagh’s story" hidden>
   <p>“Could a kite high above us generate electricity?”</p>
-  <p>“Come. I’ll show you what Vasu was working on.”</p>
+  <p>“Shall we see what you can do with a little wind and a very long string?”</p>
   <div class="choices">
    <button id="launch"><kbd>Enter</kbd> Fly the kite</button>
    <button id="skip-flight"><kbd>Esc</kbd> Follow Bagh onward</button>
@@ -231,8 +233,60 @@ button[aria-pressed=false] .waves,button[aria-pressed=true] .muted{display:none}
   </div>
  </section>
 </div>
+<div id="immersion" hidden></div>
+<section id="crossing" aria-label="At the lake" hidden>
+ <div id="water-choice" hidden>
+  <p>“Some stay on shore. Others ride the waves. Vasu took the plunge. What about you? I’ll keep your spot warm.”</p>
+  <div class="choices">
+   <button id="wade"><kbd>Enter</kbd> Ride the waves</button>
+   <button id="stay"><kbd>Esc</kbd> Stay with Bagh</button>
+  </div>
+ </div>
+ <div id="water-wait" hidden>
+  <p>“Excellent. Someone else who appreciates a perfectly dry view.”</p>
+  <button id="reconsider"><kbd>Enter</kbd> Take the plunge</button>
+ </div>
+ <div id="paddle" hidden>
+  <span id="swim-hint"></span>
+  <button id="retreat"><kbd>Esc</kbd> Back to shore</button>
+ </div>
+ <div id="homecoming" hidden>
+  <p>“You went in for a swim and lit up a galaxy. And you thought my entrance was a bit much.”</p>
+  <button id="again"><kbd>Enter</kbd> Swim again</button>
+  <button id="linger"><kbd>Esc</kbd> Stay with Bagh</button>
+ </div>
+</section>
+<section id="drive" aria-label="Advanced motor control" hidden>
+ <header>
+  <div id="drive-label" class="spaced">Advanced motor control</div>
+  <h2 id="drive-title">Wake the quasar</h2>
+ </header>
+ <div id="console">
+  <div id="meters">
+   <span>Field lead <b id="phase"></b></span>
+   <span>Torque <b id="torque"></b></span>
+   <span>Heat <b id="temperature"></b></span>
+   <span>Charge <b id="jet-charge"></b></span>
+  </div>
+  <div id="lock"><div></div></div>
+  <p id="drive-tip" role="status"></p>
+  <div id="drive-actions">
+   <button id="restore-drive" hidden><kbd>Enter</kbd> Cool the coils</button>
+   <button id="replay-drive" hidden><kbd>R</kbd> Play again</button>
+   <button id="finish-drive" hidden><kbd>Enter</kbd> Rejoin Bagh</button>
+   <button id="abort-drive"><kbd>Esc</kbd> Back to shore</button>
+  </div>
+ </div>
+</section>
 <script type="module">
  const loading=document.querySelector('#loading')
+ const quality=document.querySelector('#quality')
+ const choice=new URLSearchParams(location.search).get('quality')
+ const compact=choice==='compact'||(!choice&&(navigator.connection?.saveData||navigator.deviceMemory<=4||matchMedia('(pointer: coarse)').matches))
+ loading.dataset.quality=compact?'compact':'full'
+ quality.textContent=compact?'Load full detail (119 MB)':'Use a smaller download'
+ quality.href=compact?'?quality=full':'?quality=compact'
+ loading.querySelector('p').textContent=compact?'Loading the forest…':'Loading the full forest (119 MB)…'
  // Ignore movement and scene shortcuts while the first frames are warming up.
  function blockInput(event){
   if(loading.contains(event.target)&&['Enter',' '].includes(event.key))return
@@ -253,7 +307,7 @@ button[aria-pressed=false] .waves,button[aria-pressed=true] .muted{display:none}
  observer.observe(loading.querySelector('progress'),{attributes:true})
  watchProgress()
  try{
-  await import('./journey.js?v=55')
+  await import('./journey.js?v=63')
   window.removeEventListener('keydown',blockInput,true)
   loading.remove()
  }catch(error){

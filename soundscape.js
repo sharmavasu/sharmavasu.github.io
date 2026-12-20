@@ -14,7 +14,7 @@ function clip(file){
 }
 // Fetch now, create the AudioContext only on a user gesture.
 export function preloadAudio(){
- return Promise.all(['roar.wav','canopy.mp3'].map(clip))
+ return Promise.allSettled(['roar.wav','canopy.mp3'].map(clip))
 }
 async function sample(file){
  return context.decodeAudioData(await clip(file))
@@ -31,7 +31,7 @@ function start(){
   birds.buffer=buffer
   birds.loop=true
   forest=level
-  level.gain.value=indoors?0:.064
+  level.gain.value=indoors?0:.064*(1-underwater)
   birds.connect(level).connect(master)
   birds.start()
  }).catch(e=>console.warn('Birdsong unavailable',e))
@@ -217,4 +217,79 @@ export function meadowWind(amount){
   meadowBus={noise,level}
  }
  meadowBus.level.gain.setTargetAtTime(.066*amount,context.currentTime,.35)
+}
+
+// Let the birds fall away on the dive. Use the existing master bus so
+// the sound button and the tab visibility rule also cover the crossing.
+let underwater=0,driveTone
+export function crossingSound(depth,rpm=0){
+ if(!context)return
+ const t=context.currentTime
+ if(underwater!==depth&&forest)forest.gain.setTargetAtTime(indoors?0:.064*(1-depth),t,.23)
+ underwater=depth
+ if(depth>0&&!driveTone){
+  const tone=context.createOscillator(),level=context.createGain()
+  level.gain.value=0
+  tone.connect(level).connect(master)
+  tone.start()
+  driveTone={tone,level}
+ }
+ if(!driveTone)return
+ const {tone,level}=driveTone
+ tone.frequency.setTargetAtTime(84+rpm*.079,t,.13)
+ level.gain.setTargetAtTime(depth*(.008+rpm*.000006),t,.27)
+ if(!depth){
+  tone.stop(t+1.4)
+  tone.onended=()=>level.disconnect()
+  driveTone=null
+ }
+}
+
+// The three energy surges resolve into an octave.
+export function ringTone(hit){
+ if(!enabled||!context||document.hidden)return
+ const now=context.currentTime
+ const freq=294*2**([0,7,12][hit-1]/12)
+ for(const ratio of [1,2.005]){
+  const tone=context.createOscillator(),env=context.createGain()
+  tone.frequency.value=freq*ratio
+  env.gain.setValueAtTime(0,now)
+  env.gain.linearRampToValueAtTime(.036/(ratio*ratio),now+.024)
+  env.gain.exponentialRampToValueAtTime(.0001,now+1.24)
+  tone.connect(env).connect(master)
+  tone.start(now);tone.stop(now+1.25)
+  tone.onended=()=>env.disconnect()
+ }
+}
+
+// Short, low chuffs cut from the existing tiger recording. Count only
+// time spent near Bagh outdoors, never play a call on a menu or a dive.
+let untilCall=8
+export function nearbyBagh(dt,distance,pan){
+ if(!enabled||!roar||indoors||underwater||context.state!=='running'||document.hidden||distance>7)return
+ untilCall-=dt
+ if(untilCall>0)return
+ untilCall=20+Math.random()*18
+ const now=context.currentTime
+ const low=context.createBiquadFilter(),panner=context.createStereoPanner()
+ low.type='lowpass'
+ low.frequency.value=620+Math.random()*450
+ panner.pan.value=Math.max(-.8,Math.min(.8,pan))
+ low.connect(panner).connect(master)
+ const pair=Math.random()<.56
+ const strength=.085/(1+.048*distance*distance)
+ for(let i=0;i<=(pair?1:0);i++){
+  const sound=context.createBufferSource(),level=context.createGain()
+  sound.buffer=roar
+  const t=now+i*.31,d=pair?.25:.54
+  sound.playbackRate.setValueAtTime(.8+Math.random()*.22,t)
+  sound.playbackRate.exponentialRampToValueAtTime(.7,t+d)
+  level.gain.setValueAtTime(0,t)
+  level.gain.linearRampToValueAtTime(strength,t+.07)
+  level.gain.exponentialRampToValueAtTime(.0001,t+d)
+  sound.connect(level).connect(low)
+  sound.start(t,.31+.46*Math.random())
+  sound.stop(t+d+.02)
+  sound.onended=()=>level.disconnect()
+ }
 }

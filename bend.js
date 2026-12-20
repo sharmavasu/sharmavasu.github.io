@@ -1,9 +1,9 @@
 import * as T from './three.module.js'
 
-import {trail,aroundHut} from './terrain.js?v=54'
-import {atDistance,bendDistance,project} from './riverbend.js?v=54'
-import {gate,guard} from './portal.js?v=54'
-import {createQuiz} from './quiz.js?v=54'
+import {trail,aroundHut} from './terrain.js?v=63'
+import {atDistance,bendDistance,project} from './riverbend.js?v=63'
+import {gate,guard} from './portal.js?v=63'
+import {createQuiz} from './quiz.js?v=63'
 
 const {smoothstep,lerp}=T.MathUtils
 export function firstBend(camera,navigation,{point,open},ground,tiger,narrator){
@@ -95,6 +95,11 @@ export function firstBend(camera,navigation,{point,open},ground,tiger,narrator){
    }
    if(state==='explore'){
     aroundHut.atDistance(reading.along+4.3,goal)
+    return
+   }
+   if(state==='downstream'&&input.z< -83){
+    const z=Math.max(-100.8,input.z-4.6)
+    goal.set(trail(z)-1.42*smoothstep(-z,97,100),0,z)
     return
    }
    if(departure){
