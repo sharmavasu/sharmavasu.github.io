@@ -411,8 +411,8 @@ export function karters({renderer,scene,cam,navigation,jump,previewTrail,narrato
     milestone=3
     navigation.pause()
     narrator.tell([
-     'While studying mechanical engineering, Vasu joined the Inspired Karters. They built their own racing cars from the ground up.',
-     'Four wheels, a roll cage and an engine. Seems a lot of trouble to go a little faster than a tiger.'
+     'While studying mechanical engineering, Vasu found a team that built cars from the ground up. They called themselves the Inspired Karters.',
+     'Come. I think you’ll like this one.'
     ],()=>navigation.resume())
    }
    if(!narrator.talking&&distance<enterRadius&&stage!=='path')show('path')

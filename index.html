@@ -5,17 +5,17 @@
 <title>The Journey · Vasu Sharma</title>
 <meta name="description" content="Meet Bagh, follow a Himalayan forest trail, take Vasu Sharma’s quiz, build cars with Inspired Karters, fly a power kite over Freiburg, and use magnetic fields to wake a quasar.">
 <link rel="modulepreload" href="./assets.js">
-<link rel="modulepreload" href="./forest-assets.js?v=5f6401a89ff6">
+<link rel="modulepreload" href="./forest-assets.js?v=30445979cf67">
 <script>
  const localPreview=['127.0.0.1','localhost','[::1]'].includes(location.hostname)
  const useSource=localPreview&&!new URLSearchParams(location.search).has('bundle')
- const gameModule=useSource?'./journey.js?v=66':'./game.bundle.js?v=5f6401a89ff6'
+ const gameModule=useSource?'./journey.js?v=66':'./game.bundle.js?v=30445979cf67'
  const gameLink=document.createElement('link')
  gameLink.rel='modulepreload'
  gameLink.href=gameModule
  document.head.append(gameLink)
  // Start only the chosen forest while the browser loads and parses the game.
- const forestQuality=import('./forest-assets.js?v=5f6401a89ff6').then(({chooseQuality,startupFiles})=>{
+ const forestQuality=import('./forest-assets.js?v=30445979cf67').then(({chooseQuality,startupFiles})=>{
   const quality=chooseQuality(location.search,navigator,matchMedia('(pointer: coarse)').matches)
   for(const file of startupFiles(quality)){
    const link=document.createElement('link')
@@ -101,7 +101,7 @@ button[aria-pressed=false] .waves,button[aria-pressed=true] .muted{display:none}
 <div id="story" aria-live="polite">
  <button id="prompt" hidden>Press Enter to continue.</button>
  <section id="introduction" aria-label="Bagh" hidden>
-  <p>You can contact Vasu now, or come with me and see where it all began. I’m a much better guide than his résumé.</p>
+  <p>You can contact Vasu now, or come with me. I’ll show you where his journey began.</p>
   <div class="choices">
    <button id="details"><kbd>C</kbd> Contact Vasu</button>
    <button id="explore"><kbd>Enter</kbd> Continue the journey</button>
@@ -225,7 +225,7 @@ button[aria-pressed=false] .waves,button[aria-pressed=true] .muted{display:none}
 <div id="freiburg" hidden>
  <section id="wind-story" aria-label="Bagh’s story" hidden>
   <p>“Could a kite high above us generate electricity?”</p>
-  <p>“Shall we see what you can do with a little wind and a very long string?”</p>
+  <p>“Come. I’ll show you what Vasu was working on.”</p>
   <div class="choices">
    <button id="launch"><kbd>Enter</kbd> Fly the kite</button>
    <button id="skip-flight"><kbd>Esc</kbd> Follow Bagh onward</button>

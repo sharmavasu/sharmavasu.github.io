@@ -48,8 +48,9 @@ export function freiburg({renderer,backdrop,cam,navigation,tiger,narrator,leadOu
  function story(){
   show('remember')
   narrator.tell([
-   'Hear the wind in the grass? I hear a fine afternoon for a nap. Vasu heard a research question.',
-   'His bachelor’s thesis took him to Freiburg, his first trip to Germany. Airborne wind energy felt like the future. Clean electricity and a wonderfully difficult problem. How could he resist?'
+   'Listen. Hear the wind in the grass?',
+   'A question about that wind took Vasu to Freiburg for his bachelor’s thesis. It was his very first trip to Germany.',
+   'He chose airborne wind energy because it felt like a glimpse of the future. A sustainable way to make electricity, and a wonderfully difficult problem to solve. How could he resist?'
   ],()=>show('story'))
  }
  function teach(){
@@ -58,8 +59,8 @@ export function freiburg({renderer,backdrop,cam,navigation,tiger,narrator,leadOu
   show('briefing')
   layout()
   narrator.tell([
-   'See the line running down from the kite? Fly across the wind and the kite pulls hard on it. As the line unwinds, it turns a drum that drives a generator.',
-   'Trace a figure eight and watch the power as you turn. I’ll keep an eye on the string. Family instinct.'
+   'See the line running down from the kite? Fly across the wind and the kite pulls hard on that line. As the line unwinds, it spins the drum down here. The drum drives a generator.',
+   'Try tracing a figure eight. Keep an eye on the power as you turn.'
   ],()=>show('fly'))
  }
  function begin(){

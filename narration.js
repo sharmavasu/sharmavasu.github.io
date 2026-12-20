@@ -89,7 +89,7 @@ export function narration(){
   const catchUp=[pending.slice(0,-3),pending.slice(-3)]
    .filter(group=>group.length).map(group=>group.join(' '))
   tell([...catchUp,
-   'Vasu went on to win quiz competitions and even founded his school’s quiz club. He was rather proud of that. Finally, someone else had to answer the questions.'
+   'That curiosity found a home in competitive quizzing. Vasu won quite a few competitions. He even founded the quiz club at his school. He was rather proud of that.'
   ],()=>{prompt.hidden=false})
  }
  return {tick,tell,say,walk,porch,clear,
