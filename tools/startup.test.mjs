@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {statSync,readFileSync} from 'node:fs'
-import {chooseQuality,sharedFiles,groundCover,modes,modelPath,startupFiles,unpack,trees,grove} from '../forest-assets.js'
+import {chooseQuality,openingPacks,groundCover,modes,modelPath,startupFiles,unpack,trees,grove} from '../forest-assets.js'
+import {readPack,fetchPack} from '../opening.js'
 import {gunzipSync} from 'node:zlib'
 
 const size=file=>statSync(new URL('../'+file,import.meta.url)).size
@@ -23,7 +24,7 @@ test('the public script bundle matches the sources',async()=>{
  const {execFileSync}=await import('node:child_process')
  execFileSync(process.execPath,['tools/build-site.mjs','--check'],{cwd:new URL('../',import.meta.url)})
 })
-test('the installed startup assets fit the per-mode download budgets',t=>{
+test('the unpacked fallback assets fit the per-mode download budgets',t=>{
  for(const [quality,limit] of [['compact',7000000],['balanced',21500000],['full',120000000]]){
   const actual=payload(quality)
   t.diagnostic(quality+' assets = '+actual+' bytes')
@@ -50,15 +51,53 @@ test('compressed foliage includes the correct model and its textures',()=>{
 })
 
 test('the picker warms only shared resources and defers later chapters',()=>{
- const shared=sharedFiles()
- assert.ok(shared.includes('forest/optimized/bengal.glb.gz'))
+ const shared=startupFiles('compact')
  for(const mode of modes){
   const files=startupFiles(mode)
-  assert.ok(shared.every(file=>files.includes(file)))
+  assert.equal(openingPacks(mode)[0],'opening')
+  assert.ok(shared.includes('forest/optimized/bengal.glb.gz'))
   assert.ok(!files.some(url=>/study|freiburg|canopy.mp3/.test(url)))
   for(const name of ['fern_02','shrub_03']){
    assert.ok(groundCover(mode).includes(name))
    assert.ok(files.includes(modelPath(name,mode)))
   }
  }
+})
+
+test('initial forest packs cover every required file and stay within budget',async t=>{
+ const packs=new Map()
+ for(const [name,limit] of [['opening',3300000],['nearby',1150000]]){
+  const raw=bytes('forest/optimized/'+name+'.pack.gz')
+  t.diagnostic(name+' = '+raw.length+' bytes')
+  assert.ok(raw.length<limit)
+  const data=new Uint8Array(gunzipSync(raw))
+  packs.set(name,readPack(data.buffer))
+  assert.throws(()=>readPack(data.buffer.slice(0,-4)))
+ }
+ for(const mode of modes){
+  const pack=new Map(openingPacks(mode).flatMap(name=>[...packs.get(name)]))
+  for(const url of startupFiles('compact'))assert.ok(pack.has(url),url)
+  for(const name of mode==='compact'?[]:[...trees,...grove.slice(2)])assert.ok(pack.has(modelPath(name,'balanced')),name)
+ }
+ for(const name of ['bengal','welcome']){
+  const getJson=b=>JSON.parse(b.subarray(20,20+b.readUInt32LE(12)))
+  const reduced=getJson(Buffer.from(await packs.get('opening').get(modelPath(name,'balanced')).arrayBuffer()))
+  const full=getJson(bytes(modelPath(name,'full')))
+  for(const key of ['nodes','animations'])assert.deepEqual(reduced[key]?.map(v=>v.name),full[key]?.map(v=>v.name))
+  const counts=g=>g.meshes.flatMap(m=>m.primitives.map(p=>g.accessors[p.indices].count))
+  assert.deepEqual(counts(reduced),counts(full))
+ }
+})
+
+test('a dropped opening transfer retries once before falling back',async t=>{
+ const original=globalThis.fetch
+ t.after(()=>{globalThis.fetch=original})
+ let requests=0
+ globalThis.fetch=async()=>{
+  if(!requests++)throw new Error('Connection reset')
+  return new Response(bytes('forest/optimized/opening.pack.gz'))
+ }
+ const assets=await fetchPack('opening')
+ assert.equal(requests,2)
+ assert.ok(assets.has('forest/optimized/bengal.glb.gz'))
 })

@@ -83,12 +83,32 @@ for(const score of [0,1,2,3,4,5]){
   assert.match(el('feedback').textContent,score===5?/met sooner/:score>=3?/quiz club/:/both learnt/)
   quiz.key('Enter')
   assert.equal(exits,1)
+  quiz.show(false)
+  assert.equal(quizProgress().score,score)
   quiz.show(true,true)
-  assert.match(el('quiz-next').innerHTML,/View your score/)
+  assert.match(el('quiz-next').innerHTML,/Start the quiz/)
   quiz.key('Enter')
-  assert.equal(el('question').textContent,score+' out of 5')
-  el('quiz-next').onclick()
+  assert.equal(el('answers').children.length,4)
   assert.equal(quizProgress(),null)
   assert.equal(el('question').textContent,questions[0].text)
+ })
+}
+
+for(const summary of [true,false]){
+ test('scene shortcut starts on question one after a saved '+(summary?'score':'last answer'),t=>{
+  const el=setup(t)
+  const quiz=createQuiz(()=>{})
+  quiz.show(true)
+  for(let i=0;i<5;i++){
+   quiz.key('1')
+   if(i<4||summary)quiz.key('Enter')
+  }
+  const revisit=createQuiz(()=>{})
+  assert.equal(quizProgress().completed,true)
+  revisit.show(true)
+  assert.equal(quizProgress(),null)
+  assert.equal(el('question').textContent,questions[0].text)
+  assert.equal(el('answers').children.length,4)
+  assert.ok(el('quiz-next').hidden)
  })
 }

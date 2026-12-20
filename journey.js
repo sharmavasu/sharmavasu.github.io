@@ -18,9 +18,9 @@ import {atmosphere} from './atmosphere.js?v=48'
 import {controls} from './navigation.js?v=66'
 import {valley,skyDome,surveys,sunlight} from './valley.js?v=66'
 import {loadWoodland,woodland,sign,firAtlas} from './woodland.js?v=66'
-import {materialPath,textures,trees,groundCover} from './forest-assets.js?v=66'
-import {loadAsset} from './assets.js'
-import {loadGrove,populate} from './grove.js?v=66'
+import {materialPath,textures,trees,groundCover,grove} from './forest-assets.js?v=66'
+import {loadAsset} from './assets.js?v=2'
+import {loadGrove,populate,plant} from './grove.js?v=66'
 import {createTiger} from './tiger.js?v=66'
 import * as T from './three.module.js'
 import {Reflector} from './Reflector.js'
@@ -44,26 +44,23 @@ const {smoothstep}=T.MathUtils
 let seed=47
 function rand(){seed=seed*16807%2147483647;return seed/2147483647}
 const loader=new T.TextureLoader()
-// Load the chosen assets before play. Do not replace textures or
-// introduce new obstacles while the visitor is walking.
+// Construct every collision site and the entire encounter before play.
 const obstacles=[]
 async function texture(file){
- const load=level=>loadAsset(loader,materialPath(file,level))
- const t=await (compact?load(quality):load(quality).catch(()=>load('compact')))
+ const level=file==='study.png'?quality:'compact'
+ const t=await loadAsset(loader,materialPath(file,level))
  if(!file.includes("nor_gl"))t.colorSpace=T.SRGBColorSpace
  t.wrapS=t.wrapT=T.RepeatWrapping
  t.anisotropy=8
  return t
 }
-const atlasTask=firAtlas(quality)
+const firstDetail=compact?'compact':'balanced'
+const atlasTask=firAtlas(firstDetail)
 // Start model transfers now. Keep placement after procedural generation
 // so the seed and all collision bounds are independent of network order.
-const plants=Promise.all([loadGrove(quality,loaded),compact?null:loadWoodland(quality,loaded,atlasTask)])
+const plants=Promise.all([loadGrove(firstDetail,loaded),compact?null:loadWoodland(firstDetail,loaded,atlasTask)])
 const materials=textures.map(texture)
-const tasks=[...materials,atlasTask,compact?surveys(true):surveys(false,quality==='full').catch(error=>{
-  console.warn('Using compact elevations',error)
-  return surveys(true)
- }),
+const tasks=[...materials,atlasTask,surveys(true),
  createTiger(scene,cam,ground,obstacles),preloadAudio(),
  Promise.all([materials[5],materials[11]]).then(([wood,grain])=>sign(scene,wood,grain,obstacles,ground))]
 const progress=loading.querySelector('progress')
@@ -96,7 +93,9 @@ scene.background=new T.Color(0x5494d6)
 scene.fog=new T.FogExp2(0x91acc1,.0071)
 
 skyDome(scene)
-valley(scene,rock,rockN,shore,farBank,terrain)
+const firstRange=new T.Group()
+scene.add(firstRange)
+const releaseRange=await valley(firstRange,rock,rockN,shore,farBank,terrain)
 scene.add(new T.HemisphereLight(0xe5f4ff,0xc2af8f,2.34))
 const sun=new T.DirectionalLight(0xffebc7,5.87)
 sun.target.position.set(2,0,-3)
@@ -341,8 +340,9 @@ function warmMeadow(){
 const cabin=buildHut({scene,site,atlas:study,branch,wood,woodN,rock,rockN,stone,stoneN,obstacles})
 await prepare('Growing the forest…')
 const [groups,woodlandTrees]=await plants
-const animateGrove=populate({scene,sun,sunlight,ground,shore,farBank,trail,rand,add,batch},groups)
-if(woodlandTrees)woodland(scene,ground,obstacles,bark,barkN,atlas,woodlandTrees)
+const upgrades=[]
+const animateGrove=populate({scene,sun,sunlight,ground,upgrades,shore,farBank,trail,rand,add,batch},groups)
+const improveTree=woodlandTrees&&woodland(scene,ground,obstacles,bark,barkN,atlas,woodlandTrees)
 await prepare('Preparing the trail…')
 const scenes=createScenes(jump)
 const narrator=narration()
@@ -498,3 +498,52 @@ await prepare('Ready to explore')
 frame()
 renderer.setAnimationLoop(frame)
 texture('study.png').then(map=>study.copy(map)).catch(error=>console.warn('Study unavailable',error))
+
+// Limit large file decodes and uploads to two concurrent tasks. The
+// opening version remains usable if any individual upgrade fails.
+async function refine(){
+ const queue=[]
+ function improveMap(texture,path){
+  queue.push(async()=>{
+   const next=await loadAsset(loader,path)
+   texture.dispose()
+   texture.image=next.image
+   texture.needsUpdate=true
+  })
+ }
+ const surfaces=await Promise.all(materials)
+ const priority=[1,8,5,11,6]
+ for(const index of priority)improveMap(surfaces[index],materialPath(textures[index],quality))
+ queue.push(async()=>{
+  const range=new T.Group()
+  const high=await surveys(false,quality==='full')
+  await valley(range,rock,rockN,shore,farBank,high)
+  scene.add(range)
+  releaseRange()
+ })
+ if(quality==='full'){
+  queue.push(tiger.refineCoat)
+  improveMap(atlas.alphaMap,'forest/fir_tree_01-alpha.jpg')
+ }
+ for(const i of [0,3,1,2])queue.push(()=>improveTree(i,quality))
+ for(const [index,file] of textures.entries()){
+  if(!priority.includes(index))improveMap(surfaces[index],materialPath(file,quality))
+ }
+ for(const [i,name] of grove.entries()){
+  if(i<2&&quality==='balanced')continue
+  queue.push(async()=>{
+   const fine=await plant(name,i,quality)
+   for(const update of upgrades[i]||[])update(fine)
+  })
+ }
+ async function worker(){
+  while(queue.length){
+   const task=queue.shift()
+   await new Promise(resolve=>requestAnimationFrame(resolve))
+   try{await task()}catch(error){console.warn('Keeping the opening detail',error)}
+  }
+ }
+ await Promise.all([worker(),worker()])
+ renderer.shadowMap.needsUpdate=true
+}
+if(!compact)requestAnimationFrame(()=>refine())

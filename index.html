@@ -5,33 +5,20 @@
 <title>Speak friend and enter · Vasu Sharma</title>
 <link rel="preload" href="./forest/dusk.webp" as="image" fetchpriority="high">
 <meta name="description" content="Meet Bagh, follow a Himalayan forest trail, take Vasu Sharma’s quiz, build cars with Inspired Karters, fly a power kite over Freiburg, and launch a spacecraft with magnetic fields.">
-<link rel="modulepreload" href="./assets.js">
-<link rel="modulepreload" href="./forest-assets.js?v=cb984d64f677">
+<link rel="preload" href="./forest/optimized/opening.pack.gz" as="fetch" crossorigin>
+<link rel="modulepreload" href="./assets.js?v=2">
+<link rel="modulepreload" href="./forest-assets.js?v=77623db69283">
 <script>
  const localPreview=['127.0.0.1','localhost','[::1]'].includes(location.hostname)
  const useSource=localPreview&&!new URLSearchParams(location.search).has('bundle')
- const gameModule=useSource?'./journey.js?v=68':'./game.bundle.js?v=cb984d64f677'
+ const gameModule=useSource?'./journey.js?v=68':'./game.bundle.js?v=77623db69283'
  const gameLink=document.createElement('link')
  gameLink.rel='modulepreload'
  gameLink.href=gameModule
  document.head.append(gameLink)
- const requested=new Set()
- function warm(files){
-  for(const file of files){
-   if(requested.has(file))continue
-   requested.add(file)
-   const link=document.createElement('link')
-   link.rel='preload'
-   link.as=/\.(webp|png|jpg)$/.test(file)?'image':'fetch'
-   link.crossOrigin='anonymous'
-   link.href=file
-   document.head.append(link)
-  }
- }
- const forestAssets=import('./forest-assets.js?v=cb984d64f677').then(assets=>{
-  warm(assets.sharedFiles())
-  return assets
- })
+ const packLoader=import('./opening.js')
+ let opening=packLoader.then(({fetchPack})=>fetchPack('opening')).catch(()=>new Map())
+ const forestAssets=import('./forest-assets.js?v=77623db69283')
  forestAssets.catch(()=>{}) // The loading screen handles import failures.
 </script>
 <style>
@@ -110,15 +97,15 @@ button[aria-pressed=false] .waves,button[aria-pressed=true] .muted{display:none}
    <div id="quality" role="group" aria-labelledby="choose-mode">
     <button value="compact">
      <svg viewBox="0 0 44 30" aria-hidden="true"><path d="M4 26 21 6 39 26H4ZM14 15l5 1 3-4 4 5 4-1"/><circle cx="34" cy="7" r="3"/></svg>
-     <span>Compact</span><small>5.3 MB</small>
+     <span>Compact</span><small>3.2 MB</small>
     </button>
     <button value="balanced">
      <svg viewBox="0 0 44 30" aria-hidden="true"><path d="M2 26 20 3l17 23H2ZM12 13l5 1 3-4 4 5 4-1M29 15l4-5 10 16h-6M3 20l4-5 2 2"/><circle cx="31" cy="5" r="2.5"/></svg>
-     <span>Balanced</span><small>19 MB</small>
+     <span>Balanced</span><small>4.3 MB + 16 MB</small>
     </button>
     <button value="full">
      <svg viewBox="0 0 44 30" aria-hidden="true"><path d="M6 26 22 2l15 24H6ZM14 14l5-1 3-5 4 7 4-1M15 26l6-10M13 15l-4-6-8 17h5M31 16l5-7 7 17h-6M22 2V0M27 24l-3-5"/><circle cx="32" cy="5" r="2.5"/></svg>
-     <span>Full detail</span><small>113 MB</small>
+     <span>Full detail</span><small>4.3 MB + 110 MB</small>
     </button>
    </div>
    <progress aria-label="Loading the forest" hidden></progress>
@@ -394,11 +381,11 @@ button[aria-pressed=false] .waves,button[aria-pressed=true] .muted{display:none}
  for(const button of buttons)button.onclick=()=>accept(button.value)
  document.addEventListener('keydown',key)
  try{
-  const {chooseQuality,startupFiles,modes}=await forestAssets
+  const {chooseQuality,openingPacks,modes}=await forestAssets
   const suggested=chooseQuality(location.search,navigator,matchMedia('(pointer: coarse)').matches)
   const preferred=buttons.find(button=>button.value===suggested)
   preferred.dataset.suggested=''
-  status.textContent=preferred.querySelector('span').textContent+' is recommended for this device.'
+  status.textContent=preferred.querySelector('span').textContent+' recommended. The second download runs while you walk.'
   const pickerReady=performance.now()
   const choice=modes.includes(explicitlyRequested)?explicitlyRequested:await selected
   document.removeEventListener('keydown',key)
@@ -408,11 +395,14 @@ button[aria-pressed=false] .waves,button[aria-pressed=true] .muted{display:none}
   choices.hidden=true
   prompt.textContent=buttons.find(button=>button.value===quality).querySelector('span').textContent
   progress.hidden=false
-  status.textContent='Loading the forest…'
+  status.textContent='Opening the forest…'
   observer.observe(progress,{attributes:true})
   watchProgress()
-  warm(startupFiles(quality))
+  loading.packs=openingPacks(quality).map(name=>name==='opening'?opening:
+   packLoader.then(({fetchPack})=>fetchPack(name)).catch(()=>new Map()))
+  opening=null
   await import(gameModule)
+  loading.packs=null
   window.removeEventListener('keydown',blockInput,true)
   loading.remove()
   // Optional local diagnostics. No analytics, storage or network calls.

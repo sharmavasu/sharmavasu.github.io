@@ -6,7 +6,7 @@ import {GLTFLoader} from './GLTFLoader.js'
 import {clearing,trailDistance} from './terrain.js?v=66'
 
 const gltf=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
-async function plant(name,index,quality){
+export async function plant(name,index,quality){
  const [{scene},alpha]=await Promise.all([loadPlant(gltf,name,quality),
   index<3?loadAsset(new T.TextureLoader(),maskPath(name,quality)):null])
  if(alpha)alpha.flipY=false
@@ -30,7 +30,7 @@ export function loadGrove(quality,loaded){
   return []
  }).finally(loaded)))
 }
-export function populate({scene,sun,sunlight,ground,shore,farBank,trail,rand,add,batch},groups){
+export function populate({scene,sun,sunlight,ground,upgrades,shore,farBank,trail,rand,add,batch},groups){
  const disturbance={value:0},wind={value:0}
  const [fern,shrub,nettle,moss,roots,log]=groups.map((group,index)=>group.map(mesh=>{
   const m=batch(mesh.geometry,mesh.material,320)
@@ -58,6 +58,21 @@ export function populate({scene,sun,sunlight,ground,shore,farBank,trail,rand,add
     `)
    }
   }
+  // The object retains its transform, instance buffers and wind shader.
+  const item=groups[index].indexOf(mesh)
+  upgrades[index]??=[]
+  upgrades[index].push(fine=>{
+   const next=fine[item]
+   if(!next)return
+   m.geometry.dispose()
+   m.geometry=next.geometry
+   const material=m.material
+   for(const channel of ['map','normalMap','roughnessMap','alphaMap']){
+    if(next.material[channel])material[channel]=next.material[channel]
+   }
+   if(m.customDepthMaterial)m.customDepthMaterial.alphaMap=material.alphaMap
+   material.needsUpdate=true
+  })
   if(mesh.material.alphaMap){
    m.customDepthMaterial=new T.MeshDepthMaterial({alphaMap:mesh.material.alphaMap,alphaTest:.43,depthPacking:T.RGBADepthPacking})
   }

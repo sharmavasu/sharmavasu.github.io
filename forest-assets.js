@@ -1,7 +1,6 @@
-import {loadAsset} from './assets.js'
+import {loadAsset,packedFile} from './assets.js?v=2'
 
-// One immutable quality choice per visit. Never change geometry or
-// collisions after the loading screen has handed control to the player.
+// The chosen tier controls background detail. Placement is fixed before play.
 export function chooseQuality(search,device,coarse){
  const value=new URLSearchParams(search).get('quality')
  if(['compact','balanced','full'].includes(value))return value
@@ -45,7 +44,9 @@ export async function unpack(response){
 export async function loadPacked(loader,name,fallback){
  if(typeof DecompressionStream!=='undefined'){
   try{
-   const data=await unpack(await fetch(modelPath(name,'balanced')))
+   const path=modelPath(name,'balanced')
+   const file=await packedFile(path)
+   const data=file?await file.arrayBuffer():await unpack(await fetch(path))
    return await loader.parseAsync(data,'')
   }catch(error){console.warn('Using original model for '+name,error)}
  }
@@ -78,10 +79,5 @@ export function startupFiles(quality){
  return [...files]
 }
 
-// A visitor may still choose any of the three modes. Fetch only URLs
-// shared by all three, so choosing Compact never downloads full textures.
 export const modes=['compact','balanced','full']
-export function sharedFiles(){
- const [first,...others]=modes.map(mode=>new Set(startupFiles(mode)))
- return [...first].filter(url=>others.every(files=>files.has(url)))
-}
+export const openingPacks=quality=>quality==='compact'?['opening']:['opening','nearby']

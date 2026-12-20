@@ -113,7 +113,7 @@ export function createQuiz(exit){
   const leave=el('quiz-exit')
   if(atDesk){
    el('round').textContent='Drag to look around'
-   const action=done?'View your score':picks.length?'Resume the quiz':'Start the quiz'
+   const action=picks.length?'Resume the quiz':'Start the quiz'
    next.innerHTML='<kbd>Enter</kbd> '+action
    leave.innerHTML='<kbd>Esc</kbd> Rejoin Bagh'
    return
@@ -164,6 +164,12 @@ export function createQuiz(exit){
  return {
   get atDesk(){return atDesk},
   show(visible,arriving=false){
+   // Keep the score for Bagh on the walk out. A return to the hut
+   // starts a fresh round, even if the last answer was never dismissed.
+   if(visible&&run.picks.length===total){
+    run=newRound()
+    save()
+   }
    atDesk=visible&&arriving
    panel.hidden=!visible
    if(visible)draw()

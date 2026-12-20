@@ -103,14 +103,15 @@ export function woodland(scene,ground,obstacles,bark,barkN,atlas,sources){
   t.repeat.set(1,1)
   return t
  })
- sources[0]?.traverse(m=>{
+ function prepare(source){source?.traverse(m=>{
   if(m.isMesh&&m.material.name==='fir_tree_01_trunk_c')firBark(m,...maps)
   if(m.material?.name==='fir_tree_01_twig'){
    atlas.map.dispose()
    atlas.map.image=m.material.map.image
    atlas.map.needsUpdate=true
   }
- })
+ })}
+ prepare(sources[0])
  const sites=[
   [[-3.25,.64,1.24],[-5.5,-10,.85],[-2.8,-15.5,1.07],[-9,6,1.18],
    [1.22,8.2,.95],[16.7,1.9,1.14],[18,-10,.93],[-4.5,15.2,1.05]],
@@ -120,6 +121,7 @@ export function woodland(scene,ground,obstacles,bark,barkN,atlas,sources){
   [[-2.48,2.3,.83],[-2.67,-9,1.1],[-3.2,-21.4,1.24],[-7,7.2,1.54],
    [1.53,-8.6,.79],[17,-2.4,1.18],[16,11,.72],[-1.67,15,1.14]]
  ]
+ const planted=sites.map(()=>[])
  for(const [i,species] of sites.entries())for(const [j,[x,z,s]] of species.entries()){
   if(!sources[i])continue
   const tree=sources[i].clone()
@@ -127,7 +129,28 @@ export function woodland(scene,ground,obstacles,bark,barkN,atlas,sources){
   tree.scale.set(s*(.86+.12*(j%3)),s,s)
   tree.rotation.y=x*8.7-z*1.17
   scene.add(tree)
+  planted[i].push(tree)
   if(i!==3)obstacles.push([x,z,(i===1?.45:.27)*s+.22])
+ }
+ // Clone the refined meshes at the very same sites. Never add a new
+ // obstacle to a running game, even if a fallback was used on load.
+ return async (i,quality)=>{
+  if(!planted[i].length)return
+  const source=await treeModel(trees[i],quality,Promise.resolve(atlas))
+  if(i===0)prepare(source)
+  for(const old of planted[i]){
+   const fine=source.clone()
+   fine.position.copy(old.position)
+   fine.rotation.copy(old.rotation)
+   fine.scale.copy(old.scale)
+   scene.add(fine)
+   scene.remove(old)
+  }
+  planted[i]=[]
+  sources[i].traverse(m=>{
+   if(m.isMesh){m.geometry.dispose();m.material.dispose()}
+  })
+  sources[i]=null
  }
 }
 

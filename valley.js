@@ -114,7 +114,7 @@ export function skyDome(scene){
  scene.add(sky)
 }
 
-export function valley(scene,rock,normal,shore,farBank,[data,summits]){
+export async function valley(scene,rock,normal,shore,farBank,[data,summits]){
 
  // Cut a basin around the entire walk, including the meadow. A radial
  // falloff from spawn let the survey grow through the end of the trail.
@@ -204,7 +204,7 @@ export function valley(scene,rock,normal,shore,farBank,[data,summits]){
  }))
  ridge.rotation.y=rotation
  scene.add(ridge)
- const facets=highRange(scene,summits,rock,normal)
+ const facets=await highRange(scene,summits,rock,normal)
  return ()=>{
   relief.dispose()
   facets.dispose()
@@ -218,7 +218,7 @@ export function valley(scene,rock,normal,shore,farBank,[data,summits]){
 
 // A polar height field, with the summits separated in depth. Each sector
 // can be frustum culled independently in both the eye and reflection views.
-function highRange(scene,{rows,cols,heights,pixels,width,height},rock,normal){
+async function highRange(scene,{rows,cols,heights,pixels,width,height},rock,normal){
  const step=(cols-1)/20
  const facets=new T.DataTexture(pixels,width,height)
  facets.magFilter=T.LinearFilter
@@ -281,6 +281,7 @@ function highRange(scene,{rows,cols,heights,pixels,width,height},rock,normal){
    }`
  })
  for(let start=0;start<cols-1;start+=step){
+  if(cols>1000)await new Promise(resolve=>requestAnimationFrame(resolve))
   const geo=new T.PlaneGeometry(1,1,step,rows-1)
   const {position,uv}=geo.attributes,metres=new Float32Array(position.count)
   for(let i=0;i<position.count;i++){

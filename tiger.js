@@ -5,13 +5,14 @@ import {loadPacked} from './forest-assets.js?v=66'
 import {skin} from './skin.js?v=35'
 import {groom} from './coat.js?v=48'
 import * as T from './three.module.js'
+import {MeshoptDecoder} from './meshopt_decoder.mjs'
 import {GLTFLoader} from './GLTFLoader.js'
 
 const {smoothstep,lerp,clamp}=T.MathUtils
 const {sin,atan2,hypot}=Math
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
 const veil=document.querySelector('#veil'),words=document.querySelector('#words')
-const asset=loadPacked(new GLTFLoader(),'bengal','./forest/bengal.glb?v=8')
+const asset=loadPacked(new GLTFLoader().setMeshoptDecoder(MeshoptDecoder),'bengal','./forest/bengal.glb?v=8')
 
 export async function createTiger(scene,cam,ground,obstacles){
  const {scene:body,animations}=await asset
@@ -340,5 +341,18 @@ export async function createTiger(scene,cam,ground,obstacles){
   body.rotation.set(0,yaw,0,'YXZ')
   leadTrail=companion(body,ground,obstacles)
  }
- return {start,update,wait,shade,reset,place,get position(){return body.position},get heading(){return body.rotation.y},get onTrail(){return onTrail}}
+ // The face overlay is always full resolution. Full detail can
+ // restore the original surface maps without replacing the animated rig.
+ async function refineCoat(){
+  const original=await loadPacked(new GLTFLoader(),'bengal','./forest/bengal.glb?v=8')
+  const fine=original.scene.getObjectByName('Bengal').material
+  for(const key of ['map','normalMap','roughnessMap','metalnessMap','aoMap']){
+   const old=model.material[key]
+   if(!old||!fine[key])continue
+   old.dispose()
+   old.image=fine[key].image
+   old.needsUpdate=true
+  }
+ }
+ return {start,update,wait,shade,reset,place,refineCoat,get position(){return body.position},get heading(){return body.rotation.y},get onTrail(){return onTrail}}
 }
